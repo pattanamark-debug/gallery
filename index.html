@@ -117,19 +117,6 @@
           </div>
         </div>
       </div>
-
-      <!-- ส่วนแสดงประวัติงานที่เคยสร้าง (Recent Jobs History) -->
-      <div id="historySection" class="hidden mt-6 pt-5 border-t border-slate-800">
-        <div class="flex justify-between items-center mb-3">
-          <h3 class="text-sm font-semibold text-slate-200 flex items-center gap-2">
-            <span>📋 ประวัติงานที่เคยสร้างไว้ในเครื่องนี้ (<span id="historyCount">0</span> งาน)</span>
-          </h3>
-          <button onclick="clearAllHistory()" class="text-xs text-slate-500 hover:text-rose-400 transition cursor-pointer">
-            ล้างประวัติทั้งหมด
-          </button>
-        </div>
-        <div id="historyList" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
-      </div>
     </div>
 
     <!-- แถบเครื่องมือด้านบน (Sticky Action Bar) -->
@@ -253,7 +240,6 @@
     // ⚠️ นำ API Key จาก Google Cloud Console มาใส่ตรงนี้
     const API_KEY = 'AIzaSyBPoBpdv-kw_Ms3ZPVwWuvQPB2DiGYwGIY'; 
     const ITEMS_PER_PAGE = 300;
-    const HISTORY_STORAGE_KEY = 'gallery_sent_history_v1';
 
     let imageFiles = [];
     let selectedIndices = new Set();
@@ -294,141 +280,9 @@
         document.getElementById('openOriginalSourceBtn').href = `https://drive.google.com/drive/folders/${currentFolderId}`;
         if (!currentTitle) currentTitle = await fetchDriveFolderName(folderParam);
         await fetchDriveImages(folderParam);
-      } else {
-        // โหมดแอดมิน: แสดงรายการประวัติงานที่เคยสร้าง
-        renderHistoryList();
       }
     });
 
-    // ================= ระบบประวัติงานที่เคยสร้าง (LocalStorage) =================
-    function getSavedHistory() {
-      try {
-        return JSON.parse(localStorage.getItem(HISTORY_STORAGE_KEY)) || [];
-      } catch {
-        return [];
-      }
-    }
-
-    function saveOrUpdateCurrentJobHistory() {
-      if (isClientMode || !currentFolderId) return;
-
-      const history = getSavedHistory();
-      const shareUrl = document.getElementById('shareUrlInput').value;
-      const now = new Date();
-      const dateStr = now.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }) + 
-                      ' ' + now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
-
-      const jobData = {
-        folderId: currentFolderId,
-        title: currentTitle || defaultFetchedTitle || 'ไม่มีชื่ออัลบั้ม',
-        subtitle: currentSubtitle || '',
-        coverIndex: currentCoverIndex,
-        photoCount: imageFiles.length,
-        shareUrl: shareUrl,
-        updatedAt: dateStr
-      };
-
-      // ลบรายการเก่าของโฟลเดอร์เดียวกันออก แล้วนำข้อมูลล่าสุดขึ้นไว้บนสุด
-      const filtered = history.filter(item => item.folderId !== currentFolderId);
-      filtered.unshift(jobData);
-
-      // เก็บสูงสุด 50 งานล่าสุด
-      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(filtered.slice(0, 50)));
-      renderHistoryList();
-    }
-
-    function renderHistoryList() {
-      const history = getSavedHistory();
-      const section = document.getElementById('historySection');
-      const listEl = document.getElementById('historyList');
-      document.getElementById('historyCount').innerText = history.length;
-
-      if (history.length === 0) {
-        section.classList.add('hidden');
-        return;
-      }
-
-      section.classList.remove('hidden');
-      listEl.innerHTML = history.map((item, idx) => `
-        <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 bg-slate-950/80 hover:bg-slate-800/70 border border-slate-800 rounded-xl px-3.5 py-2.5 transition">
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-bold text-slate-500">#${idx + 1}</span>
-              <p class="text-sm font-semibold text-white truncate">${item.title}</p>
-              ${item.photoCount ? `<span class="text-[11px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full shrink-0">${item.photoCount} รูป</span>` : ''}
-            </div>
-            <p class="text-xs text-slate-400 truncate mt-0.5">
-              อัปเดต: ${item.updatedAt} ${item.subtitle ? `• ${item.subtitle}` : ''}
-            </p>
-          </div>
-          
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button onclick="loadFromHistory(${idx})" title="เปิดดูหรือแก้ไขหน้าปกงานนี้"
-              class="bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white px-2.5 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer">
-              👁️ เปิดดู
-            </button>
-            <button onclick="copyHistoryUrl(${idx}, this)" title="คัดลอกลิงก์ส่งลูกค้า"
-              class="bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white px-2.5 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer">
-              📋 คัดลอกลิงก์
-            </button>
-            <button onclick="deleteHistoryItem(${idx})" title="ลบออกจากประวัติ"
-              class="bg-slate-800 hover:bg-rose-600 text-slate-400 hover:text-white px-2 py-1.5 rounded-lg text-xs transition cursor-pointer">
-              🗑️
-            </button>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    async function loadFromHistory(idx) {
-      const history = getSavedHistory();
-      const item = history[idx];
-      if (!item) return;
-
-      document.getElementById('albumLink').value = `https://drive.google.com/drive/folders/${item.folderId}`;
-      document.getElementById('albumTitleInput').value = item.title;
-      document.getElementById('albumSubtitleInput').value = item.subtitle || '';
-
-      currentFolderId = item.folderId;
-      currentCoverIndex = (typeof item.coverIndex === 'number') ? item.coverIndex : -1;
-      legacyCoverId = '';
-      defaultFetchedTitle = item.title;
-      document.getElementById('openOriginalSourceBtn').href = `https://drive.google.com/drive/folders/${currentFolderId}`;
-
-      updateAlbumHeaderAndLink();
-      document.getElementById('shareBox').classList.remove('hidden');
-      await fetchDriveImages(item.folderId, true);
-    }
-
-    function copyHistoryUrl(idx, btnEl) {
-      const history = getSavedHistory();
-      const item = history[idx];
-      if (!item || !item.shareUrl) return;
-
-      navigator.clipboard.writeText(item.shareUrl);
-      const oldText = btnEl.innerText;
-      btnEl.innerText = 'คัดลอกแล้ว ✓';
-      btnEl.classList.add('bg-emerald-600', 'text-white');
-      setTimeout(() => {
-        btnEl.innerText = oldText;
-        btnEl.classList.remove('bg-emerald-600', 'text-white');
-      }, 1800);
-    }
-
-    function deleteHistoryItem(idx) {
-      const history = getSavedHistory();
-      history.splice(idx, 1);
-      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history));
-      renderHistoryList();
-    }
-
-    function clearAllHistory() {
-      if (!confirm('ต้องการล้างประวัติงานที่เคยสร้างทั้งหมดในเครื่องนี้ใช่หรือไม่? (ลิงก์ที่ส่งให้ลูกค้าไปแล้วจะยังคงเปิดดูได้ตามปกติ)')) return;
-      localStorage.removeItem(HISTORY_STORAGE_KEY);
-      renderHistoryList();
-    }
-
-    // ================= ฟังก์ชันหลักของแกลลอรี่ =================
     function toggleLayoutMode() {
       layoutMode = (layoutMode === 'justified') ? 'square' : 'justified';
       const btn = document.getElementById('layoutToggleBtn');
@@ -485,7 +339,8 @@
       imageFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
     }
 
-    async function fetchDriveImages(folderId, preserveCover = false) {
+    // ================= ดึงรูปจาก GOOGLE DRIVE =================
+    async function fetchDriveImages(folderId) {
       document.getElementById('loading').classList.remove('hidden');
       document.getElementById('galleryGrid').innerHTML = '';
       document.getElementById('actionBar').classList.add('hidden');
@@ -496,7 +351,6 @@
       selectedIndices.clear();
       currentPage = 1;
       isShowAllMode = false;
-      if (!preserveCover && !isClientMode) currentCoverIndex = -1;
       let pageToken = null;
 
       try {
@@ -542,12 +396,6 @@
         sortImagesByName();
         renderAlbumHeader();
         renderCurrentPage();
-
-        // บันทึกลงรายการประวัติงาน
-        if (!isClientMode) {
-          updateAlbumHeaderAndLink();
-          saveOrUpdateCurrentJobHistory();
-        }
       } catch (err) {
         alert('เกิดข้อผิดพลาด: ' + err.message);
       } finally {
@@ -581,11 +429,6 @@
       }
 
       document.getElementById('shareUrlInput').value = `${baseUrl}?${queryParts.join('&')}`;
-      
-      // อัปเดตข้อมูลล่าสุดลงประวัติงานอัตโนมัติ
-      if (imageFiles.length > 0) {
-        saveOrUpdateCurrentJobHistory();
-      }
     }
 
     function setAsCover(index) {
@@ -673,7 +516,6 @@
         if (!res.ok) throw new Error();
         const shortUrl = await res.text();
         input.value = shortUrl;
-        saveOrUpdateCurrentJobHistory(); // บันทึกลิงก์สั้นลงประวัติด้วย
         copyShareLink();
       } catch {
         alert('ไม่สามารถเชื่อมต่อบริการย่อลิงก์ได้ในขณะนี้ สามารถใช้ลิงก์เดิมส่งลูกค้าได้เลยครับ');
