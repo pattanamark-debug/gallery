@@ -64,14 +64,14 @@
     <div id="adminPanel" class="bg-slate-900 p-6 rounded-2xl shadow-lg mb-6 border border-slate-800">
       <div class="flex flex-wrap items-center gap-2 mb-1">
         <h2 class="text-xl sm:text-2xl font-bold">📸 ระบบสร้างแกลลอรี่ส่งงานลูกค้า</h2>
-        <span class="bg-blue-600/20 text-blue-400 border border-blue-500/30 text-xs px-2.5 py-0.5 rounded-full">รองรับ Google Drive & Google Photos</span>
+        <span class="bg-blue-600/20 text-blue-400 border border-blue-500/30 text-xs px-2.5 py-0.5 rounded-full">Google Drive Gallery</span>
       </div>
-      <p class="text-slate-400 text-sm mb-4">วางลิงก์โฟลเดอร์ Google Drive หรือ ลิงก์แชร์อัลบั้ม Google Photos (photos.app.goo.gl)</p>
+      <p class="text-slate-400 text-sm mb-4">วางลิงก์โฟลเดอร์ Google Drive ที่เปิดแชร์สาธารณะแล้วเพื่อสร้างหน้าแกลลอรี่</p>
       
       <div class="space-y-3">
         <div>
-          <label class="block text-xs text-slate-400 mb-1">1. ลิงก์ Google Drive หรือ Google Photos *</label>
-          <input type="text" id="albumLink" placeholder="วางลิงก์โฟลเดอร์ Drive หรือ ลิงก์อัลบั้ม Google Photos ที่นี่..." 
+          <label class="block text-xs text-slate-400 mb-1">1. ลิงก์โฟลเดอร์ Google Drive *</label>
+          <input type="text" id="albumLink" placeholder="วางลิงก์โฟลเดอร์ Google Drive ที่นี่..." 
             class="w-full px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 focus:outline-none focus:border-blue-500 text-white">
         </div>
 
@@ -117,6 +117,19 @@
           </div>
         </div>
       </div>
+
+      <!-- ส่วนแสดงประวัติงานที่เคยสร้าง (Recent Jobs History) -->
+      <div id="historySection" class="hidden mt-6 pt-5 border-t border-slate-800">
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="text-sm font-semibold text-slate-200 flex items-center gap-2">
+            <span>📋 ประวัติงานที่เคยสร้างไว้ในเครื่องนี้ (<span id="historyCount">0</span> งาน)</span>
+          </h3>
+          <button onclick="clearAllHistory()" class="text-xs text-slate-500 hover:text-rose-400 transition cursor-pointer">
+            ล้างประวัติทั้งหมด
+          </button>
+        </div>
+        <div id="historyList" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+      </div>
     </div>
 
     <!-- แถบเครื่องมือด้านบน (Sticky Action Bar) -->
@@ -148,9 +161,9 @@
       </div>
       
       <div class="flex flex-wrap items-center gap-2">
-        <a id="openOriginalSourceBtn" href="#" target="_blank" title="เปิดโฟลเดอร์ต้นฉบับเพื่อกด Download All บนคอมพิวเตอร์"
+        <a id="openOriginalSourceBtn" href="#" target="_blank" title="เปิดโฟลเดอร์ Google Drive เพื่อกด Download All บนคอมพิวเตอร์"
           class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition">
-          🗂️ โฟลเดอร์ต้นฉบับ
+          🗂️ เปิดใน Google Drive
         </a>
 
         <button onclick="downloadIndividualFiles()" id="downloadSingleBtn" disabled
@@ -172,7 +185,7 @@
       <p class="text-slate-500 text-xs mt-1">หากอัลบั้มมีรูปจำนวนมาก อาจใช้เวลาสักครู่</p>
     </div>
 
-    <!-- ตารางแสดงรูปภาพ (รองรับทั้งแบบเรียงเต็มแถว Justified และแบบจัตุรัส) -->
+    <!-- ตารางแสดงรูปภาพ -->
     <div id="galleryGrid" class="justified-gallery"></div>
 
     <!-- แถบเปลี่ยนหน้าดีไซน์ใหม่ (Pagination Bar) -->
@@ -239,18 +252,17 @@
   <script>
     // ⚠️ นำ API Key จาก Google Cloud Console มาใส่ตรงนี้
     const API_KEY = 'AIzaSyBPoBpdv-kw_Ms3ZPVwWuvQPB2DiGYwGIY'; 
-    const CORS_PROXY = 'https://corsproxy.io/?';
     const ITEMS_PER_PAGE = 300;
+    const HISTORY_STORAGE_KEY = 'gallery_sent_history_v1';
 
     let imageFiles = [];
     let selectedIndices = new Set();
     let currentPage = 1;
     let isShowAllMode = false;
-    let layoutMode = 'justified'; // 'justified' (เรียงเต็มแถวตามสัดส่วนจริง) หรือ 'square' (สี่เหลี่ยมจัตุรัส)
+    let layoutMode = 'justified'; // 'justified' หรือ 'square'
     let currentLightboxIndex = 0;
 
-    let currentSource = '';
-    let currentSourceId = '';
+    let currentFolderId = '';
     let defaultFetchedTitle = '';
     let currentTitle = '';
     let currentSubtitle = '';
@@ -261,9 +273,8 @@
     window.addEventListener('DOMContentLoaded', async () => {
       const urlParams = new URLSearchParams(window.location.search);
       const folderParam = urlParams.get('f') || urlParams.get('folder');
-      const gphotoParam = urlParams.get('p') || urlParams.get('gphoto');
       
-      if (folderParam || gphotoParam) {
+      if (folderParam) {
         isClientMode = true;
         document.getElementById('adminPanel').classList.add('hidden');
         
@@ -279,21 +290,145 @@
           }
         }
 
-        if (folderParam) {
-          currentSource = 'drive';
-          currentSourceId = folderParam;
-          updateOriginalSourceLink();
-          if (!currentTitle) currentTitle = await fetchDriveFolderName(folderParam);
-          await fetchDriveImages(folderParam);
-        } else if (gphotoParam) {
-          currentSource = 'photos';
-          currentSourceId = gphotoParam;
-          updateOriginalSourceLink();
-          await fetchGooglePhotosImages(gphotoParam);
-        }
+        currentFolderId = folderParam;
+        document.getElementById('openOriginalSourceBtn').href = `https://drive.google.com/drive/folders/${currentFolderId}`;
+        if (!currentTitle) currentTitle = await fetchDriveFolderName(folderParam);
+        await fetchDriveImages(folderParam);
+      } else {
+        // โหมดแอดมิน: แสดงรายการประวัติงานที่เคยสร้าง
+        renderHistoryList();
       }
     });
 
+    // ================= ระบบประวัติงานที่เคยสร้าง (LocalStorage) =================
+    function getSavedHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(HISTORY_STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveOrUpdateCurrentJobHistory() {
+      if (isClientMode || !currentFolderId) return;
+
+      const history = getSavedHistory();
+      const shareUrl = document.getElementById('shareUrlInput').value;
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }) + 
+                      ' ' + now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+
+      const jobData = {
+        folderId: currentFolderId,
+        title: currentTitle || defaultFetchedTitle || 'ไม่มีชื่ออัลบั้ม',
+        subtitle: currentSubtitle || '',
+        coverIndex: currentCoverIndex,
+        photoCount: imageFiles.length,
+        shareUrl: shareUrl,
+        updatedAt: dateStr
+      };
+
+      // ลบรายการเก่าของโฟลเดอร์เดียวกันออก แล้วนำข้อมูลล่าสุดขึ้นไว้บนสุด
+      const filtered = history.filter(item => item.folderId !== currentFolderId);
+      filtered.unshift(jobData);
+
+      // เก็บสูงสุด 50 งานล่าสุด
+      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(filtered.slice(0, 50)));
+      renderHistoryList();
+    }
+
+    function renderHistoryList() {
+      const history = getSavedHistory();
+      const section = document.getElementById('historySection');
+      const listEl = document.getElementById('historyList');
+      document.getElementById('historyCount').innerText = history.length;
+
+      if (history.length === 0) {
+        section.classList.add('hidden');
+        return;
+      }
+
+      section.classList.remove('hidden');
+      listEl.innerHTML = history.map((item, idx) => `
+        <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 bg-slate-950/80 hover:bg-slate-800/70 border border-slate-800 rounded-xl px-3.5 py-2.5 transition">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-slate-500">#${idx + 1}</span>
+              <p class="text-sm font-semibold text-white truncate">${item.title}</p>
+              ${item.photoCount ? `<span class="text-[11px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full shrink-0">${item.photoCount} รูป</span>` : ''}
+            </div>
+            <p class="text-xs text-slate-400 truncate mt-0.5">
+              อัปเดต: ${item.updatedAt} ${item.subtitle ? `• ${item.subtitle}` : ''}
+            </p>
+          </div>
+          
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="loadFromHistory(${idx})" title="เปิดดูหรือแก้ไขหน้าปกงานนี้"
+              class="bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white px-2.5 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer">
+              👁️ เปิดดู
+            </button>
+            <button onclick="copyHistoryUrl(${idx}, this)" title="คัดลอกลิงก์ส่งลูกค้า"
+              class="bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white px-2.5 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer">
+              📋 คัดลอกลิงก์
+            </button>
+            <button onclick="deleteHistoryItem(${idx})" title="ลบออกจากประวัติ"
+              class="bg-slate-800 hover:bg-rose-600 text-slate-400 hover:text-white px-2 py-1.5 rounded-lg text-xs transition cursor-pointer">
+              🗑️
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function loadFromHistory(idx) {
+      const history = getSavedHistory();
+      const item = history[idx];
+      if (!item) return;
+
+      document.getElementById('albumLink').value = `https://drive.google.com/drive/folders/${item.folderId}`;
+      document.getElementById('albumTitleInput').value = item.title;
+      document.getElementById('albumSubtitleInput').value = item.subtitle || '';
+
+      currentFolderId = item.folderId;
+      currentCoverIndex = (typeof item.coverIndex === 'number') ? item.coverIndex : -1;
+      legacyCoverId = '';
+      defaultFetchedTitle = item.title;
+      document.getElementById('openOriginalSourceBtn').href = `https://drive.google.com/drive/folders/${currentFolderId}`;
+
+      updateAlbumHeaderAndLink();
+      document.getElementById('shareBox').classList.remove('hidden');
+      await fetchDriveImages(item.folderId, true);
+    }
+
+    function copyHistoryUrl(idx, btnEl) {
+      const history = getSavedHistory();
+      const item = history[idx];
+      if (!item || !item.shareUrl) return;
+
+      navigator.clipboard.writeText(item.shareUrl);
+      const oldText = btnEl.innerText;
+      btnEl.innerText = 'คัดลอกแล้ว ✓';
+      btnEl.classList.add('bg-emerald-600', 'text-white');
+      setTimeout(() => {
+        btnEl.innerText = oldText;
+        btnEl.classList.remove('bg-emerald-600', 'text-white');
+      }, 1800);
+    }
+
+    function deleteHistoryItem(idx) {
+      const history = getSavedHistory();
+      history.splice(idx, 1);
+      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history));
+      renderHistoryList();
+    }
+
+    function clearAllHistory() {
+      if (!confirm('ต้องการล้างประวัติงานที่เคยสร้างทั้งหมดในเครื่องนี้ใช่หรือไม่? (ลิงก์ที่ส่งให้ลูกค้าไปแล้วจะยังคงเปิดดูได้ตามปกติ)')) return;
+      localStorage.removeItem(HISTORY_STORAGE_KEY);
+      renderHistoryList();
+    }
+
+    // ================= ฟังก์ชันหลักของแกลลอรี่ =================
     function toggleLayoutMode() {
       layoutMode = (layoutMode === 'justified') ? 'square' : 'justified';
       const btn = document.getElementById('layoutToggleBtn');
@@ -301,60 +436,33 @@
       renderCurrentPage();
     }
 
-    function updateOriginalSourceLink() {
-      const btn = document.getElementById('openOriginalSourceBtn');
-      if (currentSource === 'drive') {
-        btn.href = `https://drive.google.com/drive/folders/${currentSourceId}`;
-        btn.innerText = '🗂️ เปิดใน Google Drive';
-      } else if (currentSource === 'photos') {
-        btn.href = currentSourceId;
-        btn.innerText = '🗂️ เปิดใน Google Photos';
-      }
-    }
-
     async function handleManualLoad() {
       const link = document.getElementById('albumLink').value.trim();
       if (!link) {
-        alert('กรุณาวางลิงก์ Google Drive หรือ Google Photos');
+        alert('กรุณาวางลิงก์โฟลเดอร์ Google Drive');
+        return;
+      }
+
+      const folderId = extractDriveFolderId(link);
+      if (!folderId) {
+        alert('ลิงก์โฟลเดอร์ Google Drive ไม่ถูกต้อง กรุณาวางลิงก์ที่ขึ้นต้นด้วย https://drive.google.com/drive/folders/...');
         return;
       }
 
       currentCoverIndex = -1;
       legacyCoverId = '';
-      defaultFetchedTitle = '';
+      currentFolderId = folderId;
+      document.getElementById('openOriginalSourceBtn').href = `https://drive.google.com/drive/folders/${currentFolderId}`;
 
-      if (link.includes('drive.google.com')) {
-        const folderId = extractDriveFolderId(link);
-        if (!folderId) {
-          alert('ลิงก์โฟลเดอร์ Google Drive ไม่ถูกต้อง');
-          return;
-        }
-        currentSource = 'drive';
-        currentSourceId = folderId;
-        updateOriginalSourceLink();
-
-        defaultFetchedTitle = await fetchDriveFolderName(folderId);
-        let inputTitle = document.getElementById('albumTitleInput').value.trim();
-        if (!inputTitle) {
-          document.getElementById('albumTitleInput').value = defaultFetchedTitle;
-        }
-
-        updateAlbumHeaderAndLink();
-        document.getElementById('shareBox').classList.remove('hidden');
-        await fetchDriveImages(folderId);
-
-      } else if (link.includes('photos.app.goo.gl') || link.includes('photos.google.com')) {
-        currentSource = 'photos';
-        currentSourceId = link;
-        updateOriginalSourceLink();
-
-        updateAlbumHeaderAndLink();
-        document.getElementById('shareBox').classList.remove('hidden');
-        await fetchGooglePhotosImages(link);
-
-      } else {
-        alert('รองรับเฉพาะลิงก์โฟลเดอร์ Google Drive และลิงก์แชร์ Google Photos เท่านั้นครับ');
+      defaultFetchedTitle = await fetchDriveFolderName(folderId);
+      let inputTitle = document.getElementById('albumTitleInput').value.trim();
+      if (!inputTitle) {
+        document.getElementById('albumTitleInput').value = defaultFetchedTitle;
       }
+
+      updateAlbumHeaderAndLink();
+      document.getElementById('shareBox').classList.remove('hidden');
+      await fetchDriveImages(folderId);
     }
 
     function extractDriveFolderId(url) {
@@ -377,8 +485,7 @@
       imageFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
     }
 
-    // ================= 1. ดึงรูปจาก GOOGLE DRIVE (พร้อมขนาดกว้างxสูงจริงของภาพ) =================
-    async function fetchDriveImages(folderId) {
+    async function fetchDriveImages(folderId, preserveCover = false) {
       document.getElementById('loading').classList.remove('hidden');
       document.getElementById('galleryGrid').innerHTML = '';
       document.getElementById('actionBar').classList.add('hidden');
@@ -389,6 +496,7 @@
       selectedIndices.clear();
       currentPage = 1;
       isShowAllMode = false;
+      if (!preserveCover && !isClientMode) currentCoverIndex = -1;
       let pageToken = null;
 
       try {
@@ -396,7 +504,6 @@
           document.getElementById('loadingText').innerText = `กำลังดึงข้อมูลจาก Google Drive... (พบแล้ว ${imageFiles.length} รูป)`;
           
           const query = encodeURIComponent(`'${folderId}' in parents and mimeType contains 'image/' and trashed = false`);
-          // ขอ imageMediaMetadata(width, height, rotation) เพื่อคำนวณสัดส่วนแนวตั้ง/แนวนอนจริง
           const fields = encodeURIComponent('nextPageToken, files(id, name, thumbnailLink, imageMediaMetadata(width, height, rotation))');
           let url = `https://www.googleapis.com/drive/v3/files?q=${query}&fields=${fields}&pageSize=1000&key=${API_KEY}`;
           if (pageToken) url += `&pageToken=${pageToken}`;
@@ -412,7 +519,6 @@
               if (f.imageMediaMetadata && f.imageMediaMetadata.width && f.imageMediaMetadata.height) {
                 w = f.imageMediaMetadata.width;
                 h = f.imageMediaMetadata.height;
-                // หากรูปถูกหมุน 90 หรือ 270 องศา ให้สลับด้านกว้าง-สูง
                 if (f.imageMediaMetadata.rotation === 90 || f.imageMediaMetadata.rotation === 270) {
                   [w, h] = [h, w];
                 }
@@ -426,8 +532,7 @@
                 thumbUrl: f.thumbnailLink ? f.thumbnailLink.replace(/=s\d+/, '=s600') : '',
                 largeUrl: f.thumbnailLink ? f.thumbnailLink.replace(/=s\d+/, '=s2048') : '',
                 coverUrl: `https://drive.google.com/thumbnail?id=${f.id}&sz=w1920`,
-                downloadUrl: `https://www.googleapis.com/drive/v3/files/${f.id}?alt=media&key=${API_KEY}`,
-                source: 'drive'
+                downloadUrl: `https://www.googleapis.com/drive/v3/files/${f.id}?alt=media&key=${API_KEY}`
               });
             });
           }
@@ -437,74 +542,21 @@
         sortImagesByName();
         renderAlbumHeader();
         renderCurrentPage();
-      } catch (err) {
-        alert('เกิดข้อผิดพลาด (Google Drive): ' + err.message);
-      } finally {
-        document.getElementById('loading').classList.add('hidden');
-      }
-    }
 
-    // ================= 2. ดึงรูปจาก GOOGLE PHOTOS =================
-    async function fetchGooglePhotosImages(shareUrl) {
-      document.getElementById('loading').classList.remove('hidden');
-      document.getElementById('loadingText').innerText = 'กำลังเชื่อมต่ออัลบั้ม Google Photos...';
-      document.getElementById('galleryGrid').innerHTML = '';
-      document.getElementById('actionBar').classList.add('hidden');
-      document.getElementById('paginationBar').classList.add('hidden');
-      document.getElementById('downloadGuideFooter').classList.add('hidden');
-
-      imageFiles = [];
-      selectedIndices.clear();
-      currentPage = 1;
-      isShowAllMode = false;
-
-      try {
-        const response = await fetch(CORS_PROXY + encodeURIComponent(shareUrl));
-        if (!response.ok) throw new Error('ไม่สามารถเข้าถึงลิงก์ Google Photos ได้ กรุณาตรวจสอบว่าเปิดแชร์ลิงก์แล้ว');
-        const html = await response.text();
-
-        const titleMatch = html.match(/<title>(.*?)<\/title>/);
-        if (titleMatch && titleMatch[1]) {
-          defaultFetchedTitle = titleMatch[1].replace(' - Google Photos', '').trim();
-          if (!currentTitle) {
-            currentTitle = defaultFetchedTitle;
-            const titleInput = document.getElementById('albumTitleInput');
-            if (titleInput && !isClientMode) titleInput.value = defaultFetchedTitle;
-            updateAlbumHeaderAndLink();
-          }
+        // บันทึกลงรายการประวัติงาน
+        if (!isClientMode) {
+          updateAlbumHeaderAndLink();
+          saveOrUpdateCurrentJobHistory();
         }
-
-        const regex = /https:\/\/lh3\.googleusercontent\.com\/pw\/[a-zA-Z0-9_-]+/g;
-        const matches = html.match(regex) || [];
-        const uniqueUrls = [...new Set(matches)];
-
-        uniqueUrls.forEach((baseUrl, idx) => {
-          const num = String(idx + 1).padStart(3, '0');
-          imageFiles.push({
-            id: `gp_${idx}`,
-            name: `Photo_${num}.jpg`,
-            width: 4,
-            height: 3,
-            thumbUrl: `${baseUrl}=w600`,
-            largeUrl: `${baseUrl}=w2048`,
-            coverUrl: `${baseUrl}=w1920`,
-            downloadUrl: `${baseUrl}=d`,
-            source: 'photos'
-          });
-        });
-
-        sortImagesByName();
-        renderAlbumHeader();
-        renderCurrentPage();
       } catch (err) {
-        alert('เกิดข้อผิดพลาด (Google Photos): ' + err.message);
+        alert('เกิดข้อผิดพลาด: ' + err.message);
       } finally {
         document.getElementById('loading').classList.add('hidden');
       }
     }
 
     function updateAlbumHeaderAndLink() {
-      if (!currentSourceId) return;
+      if (!currentFolderId) return;
 
       currentTitle = document.getElementById('albumTitleInput').value.trim();
       currentSubtitle = document.getElementById('albumSubtitleInput').value.trim();
@@ -512,13 +564,7 @@
       renderAlbumHeader();
 
       const baseUrl = window.location.origin + window.location.pathname;
-      const queryParts = [];
-      
-      if (currentSource === 'drive') {
-        queryParts.push(`f=${currentSourceId}`);
-      } else if (currentSource === 'photos') {
-        queryParts.push(`p=${encodeURIComponent(currentSourceId)}`);
-      }
+      const queryParts = [`f=${currentFolderId}`];
 
       if (currentTitle && currentTitle !== defaultFetchedTitle) {
         const cleanTitle = currentTitle.replace(/\s+/g, '+').replace(/&/g, '');
@@ -535,6 +581,11 @@
       }
 
       document.getElementById('shareUrlInput').value = `${baseUrl}?${queryParts.join('&')}`;
+      
+      // อัปเดตข้อมูลล่าสุดลงประวัติงานอัตโนมัติ
+      if (imageFiles.length > 0) {
+        saveOrUpdateCurrentJobHistory();
+      }
     }
 
     function setAsCover(index) {
@@ -608,7 +659,7 @@
       const input = document.getElementById('shareUrlInput');
       const longUrl = input.value;
       if (!longUrl.startsWith('http')) {
-        alert('ปุ่มย่อสั้นพิเศษจะใช้งานได้เมื่อคุณนำไฟล์ขึ้นเว็บไซต์ออนไลน์ (GitHub Pages) แล้วครับ');
+        alert('ปุ่มย่อสั้นพิเศษจะใช้งานได้เมื่อเปิดใช้งานผ่านลิงก์ออนไลน์ (GitHub Pages) ครับ');
         return;
       }
 
@@ -622,6 +673,7 @@
         if (!res.ok) throw new Error();
         const shortUrl = await res.text();
         input.value = shortUrl;
+        saveOrUpdateCurrentJobHistory(); // บันทึกลิงก์สั้นลงประวัติด้วย
         copyShareLink();
       } catch {
         alert('ไม่สามารถเชื่อมต่อบริการย่อลิงก์ได้ในขณะนี้ สามารถใช้ลิงก์เดิมส่งลูกค้าได้เลยครับ');
@@ -659,35 +711,16 @@
       }
     }
 
-    // คำนวณสัดส่วนจริงเมื่อโหลดรูปเสร็จ (ใช้กรณี Google Photos ที่ API ไม่ส่งขนาดมา)
-    function adjustCardAspectRatio(imgEl, cardId) {
-      if (layoutMode !== 'justified') return;
-      const w = imgEl.naturalWidth;
-      const h = imgEl.naturalHeight;
-      if (w && h) {
-        const card = document.getElementById(cardId);
-        const spacer = card ? card.querySelector('.aspect-spacer') : null;
-        if (card && spacer) {
-          const isMobile = window.innerWidth < 640;
-          const baseHeight = isMobile ? 165 : 250;
-          card.style.width = `${(w * baseHeight) / h}px`;
-          card.style.flexGrow = `${(w * baseHeight) / h}`;
-          spacer.style.paddingBottom = `${(h / w) * 100}%`;
-        }
-      }
-    }
-
     function renderCurrentPage() {
       const grid = document.getElementById('galleryGrid');
       grid.innerHTML = '';
       document.getElementById('totalCountBtn').innerText = imageFiles.length;
       
       if (imageFiles.length === 0) {
-        grid.innerHTML = '<p class="col-span-full text-center text-slate-400 py-10">ไม่พบรูปภาพ กรุณาตรวจสอบว่าเปิดแชร์ลิงก์เป็นสาธารณะแล้ว</p>';
+        grid.innerHTML = '<p class="col-span-full text-center text-slate-400 py-10">ไม่พบรูปภาพ กรุณาตรวจสอบว่าเปิดแชร์โฟลเดอร์เป็น "ทุกคนที่มีลิงก์" แล้ว</p>';
         return;
       }
 
-      // สลับคลาส Container ตามโหมดที่เลือก
       if (layoutMode === 'justified') {
         grid.className = 'justified-gallery';
       } else {
@@ -701,7 +734,7 @@
       const totalPages = Math.ceil(imageFiles.length / ITEMS_PER_PAGE);
       const { startIndex, endIndex } = getVisibleRange();
       const isMobile = window.innerWidth < 640;
-      const baseHeight = isMobile ? 165 : 250; // ความสูงมาตรฐานต่อแถว (px)
+      const baseHeight = isMobile ? 165 : 250;
 
       const fragment = document.createDocumentFragment();
 
@@ -721,7 +754,6 @@
 
         let spacerHtml = '';
         if (layoutMode === 'justified') {
-          // คำนวณสัดส่วนความกว้างตามภาพแนวตั้ง/แนวนอนจริง
           const ratioWidth = (file.width * baseHeight) / file.height;
           const paddingBottomPct = (file.height / file.width) * 100;
 
@@ -733,11 +765,9 @@
           card.className = `relative group bg-slate-900 rounded-xl overflow-hidden border-2 ${isSelected ? 'border-blue-500' : 'border-transparent'} aspect-square transition`;
         }
 
-        const onLoadAttr = (file.source === 'photos') ? `onload="adjustCardAspectRatio(this, 'card-${index}')"` : '';
-
         card.innerHTML = `
           ${spacerHtml}
-          <img src="${file.thumbUrl}" alt="${file.name}" loading="lazy" ${onLoadAttr} onclick="openLightbox(${index})"
+          <img src="${file.thumbUrl}" alt="${file.name}" loading="lazy" onclick="openLightbox(${index})"
             class="w-full h-full object-cover group-hover:scale-105 transition duration-300 cursor-zoom-in">
           <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/20 pointer-events-none opacity-85"></div>
           
@@ -972,21 +1002,11 @@
       if (e.key === 'ArrowLeft') prevImage();
     });
 
-    // ================= ฟังก์ชันช่วยดึง Blob =================
+    // ================= ดาวน์โหลดไฟล์ =================
     async function fetchFileBlob(file) {
-      if (file.source === 'drive') {
-        const res = await fetch(file.downloadUrl);
-        return await res.blob();
-      } else {
-        try {
-          const res = await fetch(file.downloadUrl);
-          if (!res.ok) throw new Error();
-          return await res.blob();
-        } catch {
-          const resProxy = await fetch(CORS_PROXY + encodeURIComponent(file.downloadUrl));
-          return await resProxy.blob();
-        }
-      }
+      const res = await fetch(file.downloadUrl);
+      if (!res.ok) throw new Error('ไม่สามารถดาวน์โหลดไฟล์ได้');
+      return await res.blob();
     }
 
     async function downloadSingleByIndex(index) {
