@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Photo Gallery & Client Delivery</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+  <style>
+    /* สไตล์สำหรับโหมดเรียงเต็มแถว (Justified Row Layout) */
+    .justified-gallery {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .justified-gallery::after {
+      content: '';
+      flex-grow: 999999999;
+    }
+    .justified-item {
+      position: relative;
+      overflow: hidden;
+      border-radius: 0.5rem;
+      background-color: #0f172a;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .justified-item img {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-white min-h-screen flex flex-col">
+
+  <!-- ส่วนแสดงหน้าปกอัลบั้ม (Hero Cover Banner) -->
+  <div id="heroBanner" class="hidden relative w-full bg-slate-900 overflow-hidden border-b border-slate-800">
+    <img id="heroBgBlur" src="" alt="" class="absolute inset-0 w-full h-full object-cover blur-2xl opacity-35 scale-110 pointer-events-none">
+    
+    <div class="relative max-w-6xl mx-auto flex justify-center items-center">
+      <img id="heroCoverImg" src="" alt="Album Cover" class="w-full max-h-[75vh] object-contain shadow-2xl">
+      <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/30 to-transparent"></div>
+      
+      <div class="absolute bottom-6 left-4 right-4 text-center">
+        <h1 id="displayAlbumTitle" class="text-2xl sm:text-4xl md:text-5xl font-bold text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] tracking-wide mb-1.5"></h1>
+        <p id="displayAlbumSubtitle" class="text-sm sm:text-lg text-slate-200 drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] max-w-2xl mx-auto"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ส่วนแสดงชื่ออัลบั้มแบบเรียบ -->
+  <div id="simpleHeader" class="hidden max-w-7xl mx-auto pt-8 px-4 sm:px-6 text-center">
+    <h1 id="simpleAlbumTitle" class="text-2xl sm:text-4xl font-bold text-white mb-1"></h1>
+    <p id="simpleAlbumSubtitle" class="text-sm sm:text-base text-slate-400"></p>
+  </div>
+
+  <div id="galleryTopAnchor" class="max-w-[1400px] w-full mx-auto p-3 sm:p-6 flex-1">
+    
+    <!-- ส่วนตั้งค่าสำหรับเจ้าของงาน -->
+    <div id="adminPanel" class="bg-slate-900 p-6 rounded-2xl shadow-lg mb-6 border border-slate-800">
+      <div class="flex flex-wrap items-center gap-2 mb-1">
+        <h2 class="text-xl sm:text-2xl font-bold">📸 ระบบสร้างแกลลอรี่ส่งงานลูกค้า</h2>
+        <span class="bg-blue-600/20 text-blue-400 border border-blue-500/30 text-xs px-2.5 py-0.5 rounded-full">รองรับ Google Drive & Google Photos</span>
+      </div>
+      <p class="text-slate-400 text-sm mb-4">วางลิงก์โฟลเดอร์ Google Drive หรือ ลิงก์แชร์อัลบั้ม Google Photos (photos.app.goo.gl)</p>
+      
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">1. ลิงก์ Google Drive หรือ Google Photos *</label>
+          <input type="text" id="albumLink" placeholder="วางลิงก์โฟลเดอร์ Drive หรือ ลิงก์อัลบั้ม Google Photos ที่นี่..." 
+            class="w-full px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 focus:outline-none focus:border-blue-500 text-white">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">2. ชื่ออัลบั้ม (เว้นว่างไว้เพื่อใช้ชื่อโฟลเดอร์อัตโนมัติ ลิงก์จะสั้นที่สุด)</label>
+            <input type="text" id="albumTitleInput" oninput="updateAlbumHeaderAndLink()" placeholder="เว้นว่างเพื่อใช้ชื่อโฟลเดอร์อัตโนมัติ..." 
+              class="w-full px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 focus:outline-none focus:border-blue-500 text-white">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">3. คำบรรยาย / วันที่ / เครดิต (ไม่บังคับ)</label>
+            <input type="text" id="albumSubtitleInput" oninput="updateAlbumHeaderAndLink()" placeholder="เช่น 15 ธ.ค. 2026 | อีสานสตูดิโอ" 
+              class="w-full px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 focus:outline-none focus:border-blue-500 text-white">
+          </div>
+        </div>
+
+        <div class="pt-1">
+          <button onclick="handleManualLoad()" 
+            class="w-full sm:w-auto bg-blue-600 hover:bg-blue-500 px-6 py-3 rounded-xl font-semibold transition cursor-pointer">
+            ดึงรูปภาพ & สร้างแกลลอรี่
+          </button>
+        </div>
+      </div>
+
+      <!-- กล่องสร้างลิงก์ส่งลูกค้า -->
+      <div id="shareBox" class="hidden mt-5 pt-4 border-t border-slate-800">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-1.5">
+          <label class="text-xs text-emerald-400 font-semibold">✨ ลิงก์สำหรับส่งให้ลูกค้า:</label>
+          <span class="text-xs text-amber-400">💡 คลิกปุ่ม ⭐ บนรูปภาพด้านล่างเพื่อตั้งเป็นภาพหน้าปก</span>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input type="text" id="shareUrlInput" readonly 
+            class="flex-1 px-3 py-2 text-sm rounded-lg bg-slate-950 border border-slate-700 text-slate-300 select-all">
+          <div class="flex gap-2">
+            <button onclick="copyShareLink()" id="copyBtn"
+              class="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded-lg text-sm font-semibold transition cursor-pointer whitespace-nowrap">
+              คัดลอกลิงก์
+            </button>
+            <button onclick="shortenWithTinyUrl()" id="shortBtn" title="ย่อลิงก์ให้สั้นที่สุดด้วย TinyURL"
+              class="flex-1 sm:flex-none bg-indigo-600 hover:bg-indigo-500 px-3.5 py-2 rounded-lg text-sm font-semibold transition cursor-pointer whitespace-nowrap">
+              ✂️ ย่อสั้นพิเศษ
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- แถบเครื่องมือด้านบน (Sticky Action Bar) -->
+    <div id="actionBar" class="hidden flex-wrap justify-between items-center gap-3 bg-slate-900/95 backdrop-blur p-3.5 sm:p-4 rounded-xl mb-5 sticky top-3 z-20 shadow-xl border border-slate-800">
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <label class="flex items-center gap-2 bg-slate-800/80 hover:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700 cursor-pointer select-none">
+          <input type="checkbox" id="selectPageCheckbox" onchange="toggleSelectCurrentPage()" class="w-4 h-4 rounded accent-blue-500 cursor-pointer">
+          <span class="text-xs sm:text-sm font-medium">เลือกหน้านี้</span>
+        </label>
+
+        <button onclick="selectAllAcrossPages()" id="selectAllGlobalBtn"
+          class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg border border-slate-700 text-xs sm:text-sm font-medium transition cursor-pointer">
+          เลือกทั้งหมด (<span id="totalCountBtn">0</span>)
+        </button>
+
+        <!-- ปุ่มสลับมุมมอง (เรียงเต็มแถว vs สี่เหลี่ยมจัตุรัส) -->
+        <button onclick="toggleLayoutMode()" id="layoutToggleBtn" title="สลับรูปแบบการแสดงผล"
+          class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg border border-slate-700 text-xs sm:text-sm font-medium transition cursor-pointer">
+          🖼️ เรียงเต็มแถว
+        </button>
+        
+        <span class="text-xs sm:text-sm text-slate-300 px-1">
+          เลือกไว้: <span id="selectedCount" class="text-blue-400 font-bold text-base">0</span> รูป
+        </span>
+
+        <button id="clearSelectionBtn" onclick="clearAllSelection()" class="hidden text-xs text-rose-400 hover:text-rose-300 underline cursor-pointer">
+          ล้างที่เลือก
+        </button>
+      </div>
+      
+      <div class="flex flex-wrap items-center gap-2">
+        <a id="openOriginalSourceBtn" href="#" target="_blank" title="เปิดโฟลเดอร์ต้นฉบับเพื่อกด Download All บนคอมพิวเตอร์"
+          class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition">
+          🗂️ โฟลเดอร์ต้นฉบับ
+        </a>
+
+        <button onclick="downloadIndividualFiles()" id="downloadSingleBtn" disabled
+          class="bg-blue-600 disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed hover:bg-blue-500 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer shadow-lg">
+          ⬇️ โหลดภาพที่เลือก
+        </button>
+        
+        <button onclick="downloadSelectedZip()" id="downloadZipBtn" disabled
+          class="bg-emerald-600 disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed hover:bg-emerald-500 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer shadow-lg">
+          📦 โหลดรวม (.ZIP)
+        </button>
+      </div>
+    </div>
+
+    <!-- สถานะกำลังโหลด -->
+    <div id="loading" class="hidden text-center py-20">
+      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
+      <p id="loadingText" class="text-slate-300 font-medium">กำลังดึงข้อมูลรูปภาพ...</p>
+      <p class="text-slate-500 text-xs mt-1">หากอัลบั้มมีรูปจำนวนมาก อาจใช้เวลาสักครู่</p>
+    </div>
+
+    <!-- ตารางแสดงรูปภาพ (รองรับทั้งแบบเรียงเต็มแถว Justified และแบบจัตุรัส) -->
+    <div id="galleryGrid" class="justified-gallery"></div>
+
+    <!-- แถบเปลี่ยนหน้าดีไซน์ใหม่ (Pagination Bar) -->
+    <div id="paginationBar" class="hidden flex-wrap justify-center items-center gap-2 mt-10 py-6 select-none"></div>
+
+    <!-- กล่องคำแนะนำวิธีดาวน์โหลดด้านล่างหน้าเว็บ -->
+    <div id="downloadGuideFooter" class="hidden mt-8 bg-slate-900/80 border border-slate-800 rounded-2xl p-5 sm:p-6 text-xs sm:text-sm text-slate-300">
+      <h3 class="font-semibold text-white mb-3 flex items-center gap-2">
+        <span>💡 คำแนะนำการดาวน์โหลดรูปภาพ</span>
+      </h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3.5">
+          <p class="font-semibold text-blue-400 mb-1">⬇️ โหลดภาพที่เลือก (ปุ่มสีน้ำเงิน)</p>
+          <p class="text-slate-400 leading-relaxed">
+            เหมาะสำหรับเวลาเลือกรูป <span class="text-slate-200">ไม่กี่ใบ (เช่น 1–10 ใบ)</span> หรือใช้บนมือถือ Android ที่อยากให้รูปวิ่งเข้าแกลลอรี่โดยตรง ไม่ต้องมานั่งกดแตกไฟล์ (บนคอมพิวเตอร์จะให้เลือกโฟลเดอร์ปลายทาง 1 ครั้งแล้วเซฟรวดเดียว)
+          </p>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3.5">
+          <p class="font-semibold text-emerald-400 mb-1">📦 โหลดรวม (.ZIP) (ปุ่มสีเขียว)</p>
+          <p class="text-slate-400 leading-relaxed">
+            เหมาะสำหรับเวลาเลือกรูป <span class="text-slate-200">หลายสิบใบ (เช่น 20–200 ใบ)</span> บนคอมพิวเตอร์ หรือใช้บน iPhone / iPad เพราะโหลดแค่ไฟล์เดียวจบ ไม่ติดบล็อกเบราว์เซอร์ (หากต้องการโหลดครบทุกใบแนะนำให้กดปุ่ม <span class="text-slate-200">🗂️ เปิดใน Google Drive</span> ด้านบน)
+          </p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- หน้าต่างดูรูปเต็มจอ (Lightbox Modal) -->
+  <div id="lightbox" class="hidden fixed inset-0 z-50 bg-black/95 flex flex-col justify-between p-4 select-none">
+    <div class="flex justify-between items-center text-white z-10">
+      <div class="flex items-center gap-3">
+        <label class="flex items-center gap-2 bg-slate-800/80 hover:bg-slate-700 px-3 py-1.5 rounded-lg cursor-pointer border border-slate-700">
+          <input type="checkbox" id="lbCheckbox" onchange="toggleCurrentLightboxSelect()" class="w-5 h-5 rounded accent-blue-500">
+          <span class="text-sm">เลือกรูปนี้</span>
+        </label>
+        <span id="lbFilename" class="text-sm text-slate-300 truncate max-w-[160px] sm:max-w-md"></span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="downloadSingleByIndex(currentLightboxIndex)" class="bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded-lg text-sm font-medium transition cursor-pointer">
+          ⬇️ ดาวน์โหลดไฟล์เต็ม
+        </button>
+        <button onclick="closeLightbox()" class="bg-slate-800 hover:bg-red-600 w-9 h-9 rounded-lg flex items-center justify-center text-lg font-bold transition cursor-pointer">
+          ✕
+        </button>
+      </div>
+    </div>
+
+    <div class="relative flex-1 flex items-center justify-center my-2 overflow-hidden">
+      <button onclick="prevImage()" class="absolute left-2 sm:left-4 bg-black/60 hover:bg-black/90 text-white w-11 h-11 rounded-full flex items-center justify-center text-xl border border-slate-700 transition cursor-pointer z-10">
+        ❮
+      </button>
+      <img id="lbImage" src="" alt="" class="max-h-[80vh] max-w-[90vw] object-contain rounded-lg shadow-2xl">
+      <button onclick="nextImage()" class="absolute right-2 sm:right-4 bg-black/60 hover:bg-black/90 text-white w-11 h-11 rounded-full flex items-center justify-center text-xl border border-slate-700 transition cursor-pointer z-10">
+        ❯
+      </button>
+    </div>
+
+    <div class="text-center text-slate-400 text-sm">
+      <span id="lbCounter">1 / 1</span>
+    </div>
+  </div>
+
+  <script>
+    // ⚠️ นำ API Key จาก Google Cloud Console มาใส่ตรงนี้
+    const API_KEY = 'AIzaSyBPoBpdv-kw_Ms3ZPVwWuvQPB2DiGYwGIY'; 
+    const CORS_PROXY = 'https://corsproxy.io/?';
+    const ITEMS_PER_PAGE = 300;
+
+    let imageFiles = [];
+    let selectedIndices = new Set();
+    let currentPage = 1;
+    let isShowAllMode = false;
+    let layoutMode = 'justified'; // 'justified' (เรียงเต็มแถวตามสัดส่วนจริง) หรือ 'square' (สี่เหลี่ยมจัตุรัส)
+    let currentLightboxIndex = 0;
+
+    let currentSource = '';
+    let currentSourceId = '';
+    let defaultFetchedTitle = '';
+    let currentTitle = '';
+    let currentSubtitle = '';
+    let currentCoverIndex = -1;
+    let legacyCoverId = '';
+    let isClientMode = false;
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const folderParam = urlParams.get('f') || urlParams.get('folder');
+      const gphotoParam = urlParams.get('p') || urlParams.get('gphoto');
+      
+      if (folderParam || gphotoParam) {
+        isClientMode = true;
+        document.getElementById('adminPanel').classList.add('hidden');
+        
+        currentTitle = urlParams.get('t') || urlParams.get('title') || '';
+        currentSubtitle = urlParams.get('s') || urlParams.get('sub') || '';
+        const coverParam = urlParams.get('c') || urlParams.get('cover') || '';
+
+        if (coverParam !== '') {
+          if (/^\d+$/.test(coverParam)) {
+            currentCoverIndex = parseInt(coverParam, 10);
+          } else {
+            legacyCoverId = coverParam;
+          }
+        }
+
+        if (folderParam) {
+          currentSource = 'drive';
+          currentSourceId = folderParam;
+          updateOriginalSourceLink();
+          if (!currentTitle) currentTitle = await fetchDriveFolderName(folderParam);
+          await fetchDriveImages(folderParam);
+        } else if (gphotoParam) {
+          currentSource = 'photos';
+          currentSourceId = gphotoParam;
+          updateOriginalSourceLink();
+          await fetchGooglePhotosImages(gphotoParam);
+        }
+      }
+    });
+
+    function toggleLayoutMode() {
+      layoutMode = (layoutMode === 'justified') ? 'square' : 'justified';
+      const btn = document.getElementById('layoutToggleBtn');
+      btn.innerText = (layoutMode === 'justified') ? '🖼️ เรียงเต็มแถว' : '⊞ ตารางจัตุรัส';
+      renderCurrentPage();
+    }
+
+    function updateOriginalSourceLink() {
+      const btn = document.getElementById('openOriginalSourceBtn');
+      if (currentSource === 'drive') {
+        btn.href = `https://drive.google.com/drive/folders/${currentSourceId}`;
+        btn.innerText = '🗂️ เปิดใน Google Drive';
+      } else if (currentSource === 'photos') {
+        btn.href = currentSourceId;
+        btn.innerText = '🗂️ เปิดใน Google Photos';
+      }
+    }
+
+    async function handleManualLoad() {
+      const link = document.getElementById('albumLink').value.trim();
+      if (!link) {
+        alert('กรุณาวางลิงก์ Google Drive หรือ Google Photos');
+        return;
+      }
+
+      currentCoverIndex = -1;
+      legacyCoverId = '';
+      defaultFetchedTitle = '';
+
+      if (link.includes('drive.google.com')) {
+        const folderId = extractDriveFolderId(link);
+        if (!folderId) {
+          alert('ลิงก์โฟลเดอร์ Google Drive ไม่ถูกต้อง');
+          return;
+        }
+        currentSource = 'drive';
+        currentSourceId = folderId;
+        updateOriginalSourceLink();
+
+        defaultFetchedTitle = await fetchDriveFolderName(folderId);
+        let inputTitle = document.getElementById('albumTitleInput').value.trim();
+        if (!inputTitle) {
+          document.getElementById('albumTitleInput').value = defaultFetchedTitle;
+        }
+
+        updateAlbumHeaderAndLink();
+        document.getElementById('shareBox').classList.remove('hidden');
+        await fetchDriveImages(folderId);
+
+      } else if (link.includes('photos.app.goo.gl') || link.includes('photos.google.com')) {
+        currentSource = 'photos';
+        currentSourceId = link;
+        updateOriginalSourceLink();
+
+        updateAlbumHeaderAndLink();
+        document.getElementById('shareBox').classList.remove('hidden');
+        await fetchGooglePhotosImages(link);
+
+      } else {
+        alert('รองรับเฉพาะลิงก์โฟลเดอร์ Google Drive และลิงก์แชร์ Google Photos เท่านั้นครับ');
+      }
+    }
+
+    function extractDriveFolderId(url) {
+      const match = url.match(/folders\/([a-zA-Z0-9_-]+)/);
+      return match ? match[1] : null;
+    }
+
+    async function fetchDriveFolderName(folderId) {
+      try {
+        const url = `https://www.googleapis.com/drive/v3/files/${folderId}?fields=name&key=${API_KEY}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        return data.name || 'แกลลอรี่รูปภาพ';
+      } catch {
+        return 'แกลลอรี่รูปภาพ';
+      }
+    }
+
+    function sortImagesByName() {
+      imageFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+    }
+
+    // ================= 1. ดึงรูปจาก GOOGLE DRIVE (พร้อมขนาดกว้างxสูงจริงของภาพ) =================
+    async function fetchDriveImages(folderId) {
+      document.getElementById('loading').classList.remove('hidden');
+      document.getElementById('galleryGrid').innerHTML = '';
+      document.getElementById('actionBar').classList.add('hidden');
+      document.getElementById('paginationBar').classList.add('hidden');
+      document.getElementById('downloadGuideFooter').classList.add('hidden');
+      
+      imageFiles = [];
+      selectedIndices.clear();
+      currentPage = 1;
+      isShowAllMode = false;
+      let pageToken = null;
+
+      try {
+        do {
+          document.getElementById('loadingText').innerText = `กำลังดึงข้อมูลจาก Google Drive... (พบแล้ว ${imageFiles.length} รูป)`;
+          
+          const query = encodeURIComponent(`'${folderId}' in parents and mimeType contains 'image/' and trashed = false`);
+          // ขอ imageMediaMetadata(width, height, rotation) เพื่อคำนวณสัดส่วนแนวตั้ง/แนวนอนจริง
+          const fields = encodeURIComponent('nextPageToken, files(id, name, thumbnailLink, imageMediaMetadata(width, height, rotation))');
+          let url = `https://www.googleapis.com/drive/v3/files?q=${query}&fields=${fields}&pageSize=1000&key=${API_KEY}`;
+          if (pageToken) url += `&pageToken=${pageToken}`;
+
+          const response = await fetch(url);
+          const data = await response.json();
+          if (data.error) throw new Error(data.error.message);
+
+          if (data.files && data.files.length > 0) {
+            data.files.forEach(f => {
+              let w = 4;
+              let h = 3;
+              if (f.imageMediaMetadata && f.imageMediaMetadata.width && f.imageMediaMetadata.height) {
+                w = f.imageMediaMetadata.width;
+                h = f.imageMediaMetadata.height;
+                // หากรูปถูกหมุน 90 หรือ 270 องศา ให้สลับด้านกว้าง-สูง
+                if (f.imageMediaMetadata.rotation === 90 || f.imageMediaMetadata.rotation === 270) {
+                  [w, h] = [h, w];
+                }
+              }
+
+              imageFiles.push({
+                id: f.id,
+                name: f.name,
+                width: w,
+                height: h,
+                thumbUrl: f.thumbnailLink ? f.thumbnailLink.replace(/=s\d+/, '=s600') : '',
+                largeUrl: f.thumbnailLink ? f.thumbnailLink.replace(/=s\d+/, '=s2048') : '',
+                coverUrl: `https://drive.google.com/thumbnail?id=${f.id}&sz=w1920`,
+                downloadUrl: `https://www.googleapis.com/drive/v3/files/${f.id}?alt=media&key=${API_KEY}`,
+                source: 'drive'
+              });
+            });
+          }
+          pageToken = data.nextPageToken;
+        } while (pageToken);
+
+        sortImagesByName();
+        renderAlbumHeader();
+        renderCurrentPage();
+      } catch (err) {
+        alert('เกิดข้อผิดพลาด (Google Drive): ' + err.message);
+      } finally {
+        document.getElementById('loading').classList.add('hidden');
+      }
+    }
+
+    // ================= 2. ดึงรูปจาก GOOGLE PHOTOS =================
+    async function fetchGooglePhotosImages(shareUrl) {
+      document.getElementById('loading').classList.remove('hidden');
+      document.getElementById('loadingText').innerText = 'กำลังเชื่อมต่ออัลบั้ม Google Photos...';
+      document.getElementById('galleryGrid').innerHTML = '';
+      document.getElementById('actionBar').classList.add('hidden');
+      document.getElementById('paginationBar').classList.add('hidden');
+      document.getElementById('downloadGuideFooter').classList.add('hidden');
+
+      imageFiles = [];
+      selectedIndices.clear();
+      currentPage = 1;
+      isShowAllMode = false;
+
+      try {
+        const response = await fetch(CORS_PROXY + encodeURIComponent(shareUrl));
+        if (!response.ok) throw new Error('ไม่สามารถเข้าถึงลิงก์ Google Photos ได้ กรุณาตรวจสอบว่าเปิดแชร์ลิงก์แล้ว');
+        const html = await response.text();
+
+        const titleMatch = html.match(/<title>(.*?)<\/title>/);
+        if (titleMatch && titleMatch[1]) {
+          defaultFetchedTitle = titleMatch[1].replace(' - Google Photos', '').trim();
+          if (!currentTitle) {
+            currentTitle = defaultFetchedTitle;
+            const titleInput = document.getElementById('albumTitleInput');
+            if (titleInput && !isClientMode) titleInput.value = defaultFetchedTitle;
+            updateAlbumHeaderAndLink();
+          }
+        }
+
+        const regex = /https:\/\/lh3\.googleusercontent\.com\/pw\/[a-zA-Z0-9_-]+/g;
+        const matches = html.match(regex) || [];
+        const uniqueUrls = [...new Set(matches)];
+
+        uniqueUrls.forEach((baseUrl, idx) => {
+          const num = String(idx + 1).padStart(3, '0');
+          imageFiles.push({
+            id: `gp_${idx}`,
+            name: `Photo_${num}.jpg`,
+            width: 4,
+            height: 3,
+            thumbUrl: `${baseUrl}=w600`,
+            largeUrl: `${baseUrl}=w2048`,
+            coverUrl: `${baseUrl}=w1920`,
+            downloadUrl: `${baseUrl}=d`,
+            source: 'photos'
+          });
+        });
+
+        sortImagesByName();
+        renderAlbumHeader();
+        renderCurrentPage();
+      } catch (err) {
+        alert('เกิดข้อผิดพลาด (Google Photos): ' + err.message);
+      } finally {
+        document.getElementById('loading').classList.add('hidden');
+      }
+    }
+
+    function updateAlbumHeaderAndLink() {
+      if (!currentSourceId) return;
+
+      currentTitle = document.getElementById('albumTitleInput').value.trim();
+      currentSubtitle = document.getElementById('albumSubtitleInput').value.trim();
+
+      renderAlbumHeader();
+
+      const baseUrl = window.location.origin + window.location.pathname;
+      const queryParts = [];
+      
+      if (currentSource === 'drive') {
+        queryParts.push(`f=${currentSourceId}`);
+      } else if (currentSource === 'photos') {
+        queryParts.push(`p=${encodeURIComponent(currentSourceId)}`);
+      }
+
+      if (currentTitle && currentTitle !== defaultFetchedTitle) {
+        const cleanTitle = currentTitle.replace(/\s+/g, '+').replace(/&/g, '');
+        queryParts.push(`t=${cleanTitle}`);
+      }
+
+      if (currentSubtitle) {
+        const cleanSub = currentSubtitle.replace(/\s+/g, '+').replace(/&/g, '');
+        queryParts.push(`s=${cleanSub}`);
+      }
+
+      if (currentCoverIndex >= 0) {
+        queryParts.push(`c=${currentCoverIndex}`);
+      }
+
+      document.getElementById('shareUrlInput').value = `${baseUrl}?${queryParts.join('&')}`;
+    }
+
+    function setAsCover(index) {
+      if (currentCoverIndex === index) currentCoverIndex = -1;
+      else currentCoverIndex = index;
+      
+      updateAlbumHeaderAndLink();
+      updateCoverStarsUI();
+    }
+
+    function updateCoverStarsUI() {
+      const { startIndex, endIndex } = getVisibleRange();
+      for (let index = startIndex; index < endIndex; index++) {
+        const starBtn = document.getElementById(`star-${index}`);
+        if (starBtn) {
+          if (index === currentCoverIndex) {
+            starBtn.classList.remove('bg-slate-800/85', 'text-slate-200');
+            starBtn.classList.add('bg-amber-500', 'text-black', 'font-bold');
+            starBtn.innerText = '⭐ ปก';
+          } else {
+            starBtn.classList.add('bg-slate-800/85', 'text-slate-200');
+            starBtn.classList.remove('bg-amber-500', 'text-black', 'font-bold');
+            starBtn.innerText = '☆';
+          }
+        }
+      }
+    }
+
+    function renderAlbumHeader() {
+      const heroBanner = document.getElementById('heroBanner');
+      const simpleHeader = document.getElementById('simpleHeader');
+
+      if (currentTitle) document.title = currentTitle;
+
+      let coverFile = null;
+      if (currentCoverIndex >= 0 && imageFiles[currentCoverIndex]) {
+        coverFile = imageFiles[currentCoverIndex];
+      } else if (legacyCoverId) {
+        coverFile = imageFiles.find(f => f.id === legacyCoverId);
+      }
+
+      if (coverFile) {
+        heroBanner.classList.remove('hidden');
+        simpleHeader.classList.add('hidden');
+        
+        document.getElementById('heroCoverImg').src = coverFile.coverUrl;
+        document.getElementById('heroBgBlur').src = coverFile.coverUrl;
+        document.getElementById('displayAlbumTitle').innerText = currentTitle;
+        document.getElementById('displayAlbumSubtitle').innerText = currentSubtitle;
+      } else if (currentTitle || currentSubtitle) {
+        heroBanner.classList.add('hidden');
+        simpleHeader.classList.remove('hidden');
+        document.getElementById('simpleAlbumTitle').innerText = currentTitle;
+        document.getElementById('simpleAlbumSubtitle').innerText = currentSubtitle;
+      } else {
+        heroBanner.classList.add('hidden');
+        simpleHeader.classList.add('hidden');
+      }
+    }
+
+    function copyShareLink() {
+      const input = document.getElementById('shareUrlInput');
+      input.select();
+      navigator.clipboard.writeText(input.value);
+      const btn = document.getElementById('copyBtn');
+      btn.innerText = 'คัดลอกแล้ว ✓';
+      setTimeout(() => btn.innerText = 'คัดลอกลิงก์', 2000);
+    }
+
+    async function shortenWithTinyUrl() {
+      const input = document.getElementById('shareUrlInput');
+      const longUrl = input.value;
+      if (!longUrl.startsWith('http')) {
+        alert('ปุ่มย่อสั้นพิเศษจะใช้งานได้เมื่อคุณนำไฟล์ขึ้นเว็บไซต์ออนไลน์ (GitHub Pages) แล้วครับ');
+        return;
+      }
+
+      const btn = document.getElementById('shortBtn');
+      const oldText = btn.innerText;
+      btn.innerText = 'กำลังย่อ...';
+      btn.disabled = true;
+
+      try {
+        const res = await fetch(`https://tinyurl.com/api-create.php?url=${encodeURIComponent(longUrl)}`);
+        if (!res.ok) throw new Error();
+        const shortUrl = await res.text();
+        input.value = shortUrl;
+        copyShareLink();
+      } catch {
+        alert('ไม่สามารถเชื่อมต่อบริการย่อลิงก์ได้ในขณะนี้ สามารถใช้ลิงก์เดิมส่งลูกค้าได้เลยครับ');
+      } finally {
+        btn.innerText = oldText;
+        btn.disabled = false;
+      }
+    }
+
+    // ================= ระบบแบ่งหน้า & แสดงภาพตามสัดส่วนจริง =================
+    function getVisibleRange() {
+      if (isShowAllMode) {
+        return { startIndex: 0, endIndex: imageFiles.length };
+      }
+      const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+      const endIndex = Math.min(startIndex + ITEMS_PER_PAGE, imageFiles.length);
+      return { startIndex, endIndex };
+    }
+
+    function changePage(newPage) {
+      const totalPages = Math.ceil(imageFiles.length / ITEMS_PER_PAGE);
+      if (newPage < 1 || newPage > totalPages) return;
+      
+      isShowAllMode = false;
+      currentPage = newPage;
+      renderCurrentPage();
+      document.getElementById('galleryTopAnchor').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function toggleShowAllMode() {
+      isShowAllMode = !isShowAllMode;
+      renderCurrentPage();
+      if (!isShowAllMode) {
+        document.getElementById('galleryTopAnchor').scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+
+    // คำนวณสัดส่วนจริงเมื่อโหลดรูปเสร็จ (ใช้กรณี Google Photos ที่ API ไม่ส่งขนาดมา)
+    function adjustCardAspectRatio(imgEl, cardId) {
+      if (layoutMode !== 'justified') return;
+      const w = imgEl.naturalWidth;
+      const h = imgEl.naturalHeight;
+      if (w && h) {
+        const card = document.getElementById(cardId);
+        const spacer = card ? card.querySelector('.aspect-spacer') : null;
+        if (card && spacer) {
+          const isMobile = window.innerWidth < 640;
+          const baseHeight = isMobile ? 165 : 250;
+          card.style.width = `${(w * baseHeight) / h}px`;
+          card.style.flexGrow = `${(w * baseHeight) / h}`;
+          spacer.style.paddingBottom = `${(h / w) * 100}%`;
+        }
+      }
+    }
+
+    function renderCurrentPage() {
+      const grid = document.getElementById('galleryGrid');
+      grid.innerHTML = '';
+      document.getElementById('totalCountBtn').innerText = imageFiles.length;
+      
+      if (imageFiles.length === 0) {
+        grid.innerHTML = '<p class="col-span-full text-center text-slate-400 py-10">ไม่พบรูปภาพ กรุณาตรวจสอบว่าเปิดแชร์ลิงก์เป็นสาธารณะแล้ว</p>';
+        return;
+      }
+
+      // สลับคลาส Container ตามโหมดที่เลือก
+      if (layoutMode === 'justified') {
+        grid.className = 'justified-gallery';
+      } else {
+        grid.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4';
+      }
+
+      document.getElementById('actionBar').classList.remove('hidden');
+      document.getElementById('actionBar').classList.add('flex');
+      document.getElementById('downloadGuideFooter').classList.remove('hidden');
+
+      const totalPages = Math.ceil(imageFiles.length / ITEMS_PER_PAGE);
+      const { startIndex, endIndex } = getVisibleRange();
+      const isMobile = window.innerWidth < 640;
+      const baseHeight = isMobile ? 165 : 250; // ความสูงมาตรฐานต่อแถว (px)
+
+      const fragment = document.createDocumentFragment();
+
+      for (let index = startIndex; index < endIndex; index++) {
+        const file = imageFiles[index];
+        const isSelected = selectedIndices.has(index);
+
+        const coverBtnHtml = !isClientMode ? `
+          <button id="star-${index}" onclick="setAsCover(${index})" title="ตั้งเป็นภาพหน้าปก"
+            class="absolute top-2 right-11 bg-slate-800/85 hover:bg-amber-500 hover:text-black text-slate-200 px-2 h-8 rounded-lg flex items-center justify-center text-xs transition z-10 cursor-pointer border border-white/10">
+            ☆
+          </button>
+        ` : '';
+
+        const card = document.createElement('div');
+        card.id = `card-${index}`;
+
+        let spacerHtml = '';
+        if (layoutMode === 'justified') {
+          // คำนวณสัดส่วนความกว้างตามภาพแนวตั้ง/แนวนอนจริง
+          const ratioWidth = (file.width * baseHeight) / file.height;
+          const paddingBottomPct = (file.height / file.width) * 100;
+
+          card.className = `justified-item group border-2 ${isSelected ? 'border-blue-500' : 'border-transparent'}`;
+          card.style.width = `${ratioWidth}px`;
+          card.style.flexGrow = `${ratioWidth}`;
+          spacerHtml = `<i class="aspect-spacer block" style="padding-bottom: ${paddingBottomPct}%"></i>`;
+        } else {
+          card.className = `relative group bg-slate-900 rounded-xl overflow-hidden border-2 ${isSelected ? 'border-blue-500' : 'border-transparent'} aspect-square transition`;
+        }
+
+        const onLoadAttr = (file.source === 'photos') ? `onload="adjustCardAspectRatio(this, 'card-${index}')"` : '';
+
+        card.innerHTML = `
+          ${spacerHtml}
+          <img src="${file.thumbUrl}" alt="${file.name}" loading="lazy" ${onLoadAttr} onclick="openLightbox(${index})"
+            class="w-full h-full object-cover group-hover:scale-105 transition duration-300 cursor-zoom-in">
+          <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/20 pointer-events-none opacity-85"></div>
+          
+          <input type="checkbox" id="cb-${index}" ${isSelected ? 'checked' : ''} onchange="toggleSelect(${index})" 
+            class="absolute top-2 left-2 w-6 h-6 rounded accent-blue-500 cursor-pointer z-10 shadow">
+          
+          ${coverBtnHtml}
+
+          <button onclick="downloadSingleByIndex(${index})" title="ดาวน์โหลดรูปนี้"
+            class="absolute top-2 right-2 bg-slate-800/85 hover:bg-slate-700 text-white w-8 h-8 rounded-lg flex items-center justify-center transition z-10 cursor-pointer border border-white/10 shadow">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4" />
+            </svg>
+          </button>
+
+          <p class="absolute bottom-2 left-2.5 right-2.5 text-xs truncate text-slate-200 pointer-events-none drop-shadow">${file.name}</p>
+        `;
+        fragment.appendChild(card);
+      }
+
+      grid.appendChild(fragment);
+      renderPaginationControls(totalPages);
+      updateSelectionUI();
+      updateCoverStarsUI();
+    }
+
+    function renderPaginationControls(totalPages) {
+      const nav = document.getElementById('paginationBar');
+
+      if (totalPages <= 1) {
+        nav.classList.add('hidden');
+        return;
+      }
+
+      nav.classList.remove('hidden');
+      nav.classList.add('flex');
+
+      if (isShowAllMode) {
+        nav.innerHTML = `
+          <button onclick="toggleShowAllMode()" 
+            class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm transition cursor-pointer shadow-lg">
+            📑 กลับไปแสดงแบบแบ่งหน้า (หน้าละ ${ITEMS_PER_PAGE} รูป)
+          </button>
+        `;
+        return;
+      }
+
+      let startPage = Math.max(1, currentPage - 2);
+      let endPage = Math.min(totalPages, startPage + 4);
+      if (endPage - startPage < 4) {
+        startPage = Math.max(1, endPage - 4);
+      }
+
+      let pageCirclesHtml = '';
+      for (let p = startPage; p <= endPage; p++) {
+        if (p === currentPage) {
+          pageCirclesHtml += `
+            <button onclick="changePage(${p})" 
+              class="w-10 h-10 rounded-full bg-blue-600 text-white font-bold text-sm flex items-center justify-center shadow-[0_0_15px_rgba(37,99,235,0.6)] cursor-pointer transition">
+              ${p}
+            </button>
+          `;
+        } else {
+          pageCirclesHtml += `
+            <button onclick="changePage(${p})" 
+              class="w-10 h-10 rounded-full bg-slate-200 hover:bg-white text-slate-900 font-bold text-sm flex items-center justify-center cursor-pointer transition">
+              ${p}
+            </button>
+          `;
+        }
+      }
+
+      const isFirst = currentPage === 1;
+      const isLast = currentPage === totalPages;
+
+      nav.innerHTML = `
+        <button onclick="changePage(1)" ${isFirst ? 'disabled' : ''} 
+          class="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed border border-slate-700/80 text-slate-300 text-xs sm:text-sm font-medium transition cursor-pointer">
+          ⏮ หน้า 1
+        </button>
+
+        <button onclick="changePage(${currentPage - 1})" ${isFirst ? 'disabled' : ''} 
+          class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed border border-slate-700/80 text-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer">
+          ← ก่อนหน้า
+        </button>
+
+        <div class="flex items-center gap-2 mx-1">
+          ${pageCirclesHtml}
+        </div>
+
+        <span class="text-slate-400 text-xs sm:text-sm mx-1.5">
+          หน้า <span class="text-white font-semibold">${currentPage}</span> / ${totalPages}
+        </span>
+
+        <button onclick="changePage(${currentPage + 1})" ${isLast ? 'disabled' : ''} 
+          class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed border border-slate-700/80 text-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer">
+          ถัดไป →
+        </button>
+
+        <button onclick="changePage(${totalPages})" ${isLast ? 'disabled' : ''} 
+          class="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed border border-slate-700/80 text-slate-300 text-xs sm:text-sm font-medium transition cursor-pointer">
+          หน้าสุดท้าย (${totalPages}) ⏭
+        </button>
+
+        <button onclick="toggleShowAllMode()" 
+          class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer ml-1">
+          📜 เลื่อนดูต่อเนื่องทั้งหมด (${imageFiles.length} รูป)
+        </button>
+      `;
+    }
+
+    function toggleSelect(index) {
+      const cb = document.getElementById(`cb-${index}`);
+      if (cb.checked) selectedIndices.add(index);
+      else selectedIndices.delete(index);
+      updateSelectionUI();
+    }
+
+    function toggleSelectCurrentPage() {
+      const isChecked = document.getElementById('selectPageCheckbox').checked;
+      const { startIndex, endIndex } = getVisibleRange();
+
+      for (let index = startIndex; index < endIndex; index++) {
+        const cb = document.getElementById(`cb-${index}`);
+        if (cb) cb.checked = isChecked;
+        if (isChecked) selectedIndices.add(index);
+        else selectedIndices.delete(index);
+      }
+      updateSelectionUI();
+    }
+
+    function selectAllAcrossPages() {
+      imageFiles.forEach((_, index) => selectedIndices.add(index));
+      const { startIndex, endIndex } = getVisibleRange();
+      for (let index = startIndex; index < endIndex; index++) {
+        const cb = document.getElementById(`cb-${index}`);
+        if (cb) cb.checked = true;
+      }
+      updateSelectionUI();
+    }
+
+    function clearAllSelection() {
+      selectedIndices.clear();
+      const { startIndex, endIndex } = getVisibleRange();
+      for (let index = startIndex; index < endIndex; index++) {
+        const cb = document.getElementById(`cb-${index}`);
+        if (cb) cb.checked = false;
+      }
+      updateSelectionUI();
+    }
+
+    function updateSelectionUI() {
+      const totalSelected = selectedIndices.size;
+      document.getElementById('selectedCount').innerText = totalSelected;
+      
+      const hasSelection = totalSelected > 0;
+      document.getElementById('downloadSingleBtn').disabled = !hasSelection;
+      document.getElementById('downloadZipBtn').disabled = !hasSelection;
+      
+      const clearBtn = document.getElementById('clearSelectionBtn');
+      if (hasSelection) clearBtn.classList.remove('hidden');
+      else clearBtn.classList.add('hidden');
+
+      const { startIndex, endIndex } = getVisibleRange();
+      let pageSelectedCount = 0;
+      const pageTotalItems = endIndex - startIndex;
+
+      for (let index = startIndex; index < endIndex; index++) {
+        const card = document.getElementById(`card-${index}`);
+        if (selectedIndices.has(index)) {
+          pageSelectedCount++;
+          if (card) {
+            card.classList.add('border-blue-500');
+            card.classList.remove('border-transparent');
+          }
+        } else {
+          if (card) {
+            card.classList.remove('border-blue-500');
+            card.classList.add('border-transparent');
+          }
+        }
+      }
+
+      document.getElementById('selectPageCheckbox').checked = (pageTotalItems > 0 && pageSelectedCount === pageTotalItems);
+    }
+
+    // ================= LIGHTBOX =================
+    function openLightbox(index) {
+      currentLightboxIndex = index;
+      updateLightboxContent();
+      document.getElementById('lightbox').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.add('hidden');
+      document.body.style.overflow = 'auto';
+    }
+
+    function updateLightboxContent() {
+      const file = imageFiles[currentLightboxIndex];
+      document.getElementById('lbImage').src = file.largeUrl;
+      document.getElementById('lbFilename').innerText = file.name;
+      document.getElementById('lbCounter').innerText = `${currentLightboxIndex + 1} / ${imageFiles.length}`;
+      document.getElementById('lbCheckbox').checked = selectedIndices.has(currentLightboxIndex);
+    }
+
+    function toggleCurrentLightboxSelect() {
+      const isChecked = document.getElementById('lbCheckbox').checked;
+      const gridCb = document.getElementById(`cb-${currentLightboxIndex}`);
+      if (gridCb) gridCb.checked = isChecked;
+      
+      if (isChecked) selectedIndices.add(currentLightboxIndex);
+      else selectedIndices.delete(currentLightboxIndex);
+      updateSelectionUI();
+    }
+
+    function nextImage() {
+      currentLightboxIndex = (currentLightboxIndex + 1) % imageFiles.length;
+      updateLightboxContent();
+    }
+
+    function prevImage() {
+      currentLightboxIndex = (currentLightboxIndex - 1 + imageFiles.length) % imageFiles.length;
+      updateLightboxContent();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('lightbox').classList.contains('hidden')) return;
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowRight') nextImage();
+      if (e.key === 'ArrowLeft') prevImage();
+    });
+
+    // ================= ฟังก์ชันช่วยดึง Blob =================
+    async function fetchFileBlob(file) {
+      if (file.source === 'drive') {
+        const res = await fetch(file.downloadUrl);
+        return await res.blob();
+      } else {
+        try {
+          const res = await fetch(file.downloadUrl);
+          if (!res.ok) throw new Error();
+          return await res.blob();
+        } catch {
+          const resProxy = await fetch(CORS_PROXY + encodeURIComponent(file.downloadUrl));
+          return await resProxy.blob();
+        }
+      }
+    }
+
+    async function downloadSingleByIndex(index) {
+      const file = imageFiles[index];
+      try {
+        const blob = await fetchFileBlob(file);
+        saveAs(blob, file.name);
+      } catch {
+        window.open(file.downloadUrl, '_blank');
+      }
+    }
+
+    async function downloadIndividualFiles() {
+      if (selectedIndices.size === 0) return;
+
+      const btn = document.getElementById('downloadSingleBtn');
+      const zipBtn = document.getElementById('downloadZipBtn');
+      const originalText = btn.innerText;
+      const sortedSelection = Array.from(selectedIndices).sort((a, b) => a - b);
+      const total = sortedSelection.length;
+
+      let dirHandle = null;
+      if ('showDirectoryPicker' in window && window.location.protocol !== 'file:') {
+        try {
+          dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+        }
+      }
+
+      btn.disabled = true;
+      zipBtn.disabled = true;
+      let completed = 0;
+
+      for (const index of sortedSelection) {
+        const file = imageFiles[index];
+        btn.innerText = `กำลังเซฟ (${++completed}/${total})...`;
+        
+        try {
+          const blob = await fetchFileBlob(file);
+
+          if (dirHandle) {
+            const fileHandle = await dirHandle.getFileHandle(file.name, { create: true });
+            const writable = await fileHandle.createWritable();
+            await writable.write(blob);
+            await writable.close();
+          } else {
+            saveAs(blob, file.name);
+            await new Promise(resolve => setTimeout(resolve, 400));
+          }
+        } catch (err) {
+          console.error('โหลดไฟล์ไม่สำเร็จ:', file.name, err);
+        }
+      }
+
+      if (dirHandle) {
+        btn.innerText = `บันทึกครบ ${total} รูปแล้ว ✓`;
+        setTimeout(() => {
+          btn.innerText = originalText;
+          btn.disabled = false;
+          zipBtn.disabled = false;
+        }, 2500);
+      } else {
+        btn.innerText = originalText;
+        btn.disabled = false;
+        zipBtn.disabled = false;
+      }
+    }
+
+    async function downloadSelectedZip() {
+      if (selectedIndices.size === 0) return;
+
+      if (selectedIndices.size > 400) {
+        const confirmLarge = confirm(`คุณเลือกไว้ ${selectedIndices.size} รูป การรวมไฟล์ ZIP จำนวนมากอาจทำให้เบราว์เซอร์ค้างได้\n\nแนะนำให้กด "โหลดภาพที่เลือก" (เลือกโฟลเดอร์ครั้งเดียว) หรือกดปุ่ม "เปิดใน Google Drive" แทน\n\nต้องการดำเนินการบีบอัด ZIP ต่อหรือไม่?`);
+        if (!confirmLarge) return;
+      }
+
+      const btn = document.getElementById('downloadZipBtn');
+      const singleBtn = document.getElementById('downloadSingleBtn');
+      const originalText = btn.innerText;
+      
+      btn.disabled = true;
+      singleBtn.disabled = true;
+
+      const zip = new JSZip();
+      let completed = 0;
+      const total = selectedIndices.size;
+      const sortedSelection = Array.from(selectedIndices).sort((a, b) => a - b);
+
+      for (const index of sortedSelection) {
+        const file = imageFiles[index];
+        btn.innerText = `กำลังเตรียม (${++completed}/${total})...`;
+        
+        try {
+          const blob = await fetchFileBlob(file);
+          zip.file(file.name, blob);
+        } catch (err) {
+          console.error('โหลดไฟล์ไม่สำเร็จ:', file.name, err);
+        }
+      }
+
+      btn.innerText = 'กำลังบีบอัด ZIP...';
+      const content = await zip.generateAsync({ type: 'blob' });
+      const zipName = currentTitle ? `${currentTitle}.zip` : `photos-${total}-files.zip`;
+      saveAs(content, zipName);
+
+      btn.innerText = originalText;
+      btn.disabled = false;
+      singleBtn.disabled = false;
+    }
+  </script>
+</body>
+</html>
