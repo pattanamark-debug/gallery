@@ -355,6 +355,7 @@
     let layoutMode = 'justified';
     let currentLightboxIndex = 0;
     let isBatchDownloading = false;
+    let preparedIOSFiles = [];
 
     let currentFolderId = '';
     let defaultFetchedTitle = '';
@@ -1147,7 +1148,19 @@
       `;
     }
 
+    function resetIOSDownloadButtonState() {
+      preparedIOSFiles = [];
+      const btn = document.getElementById('downloadSingleBtn');
+      if (btn) {
+        btn.onclick = downloadIndividualFiles;
+        btn.classList.remove('bg-emerald-600', 'hover:bg-emerald-500', 'animate-pulse');
+        btn.classList.add('bg-blue-600', 'hover:bg-blue-500');
+        btn.innerText = '⬇️ โหลดภาพที่เลือก';
+      }
+    }
+
     function toggleSelect(index) {
+      resetIOSDownloadButtonState();
       const cb = document.getElementById(`cb-${index}`);
       if (cb.checked) selectedIndices.add(index);
       else selectedIndices.delete(index);
@@ -1155,6 +1168,7 @@
     }
 
     function toggleSelectCurrentPage() {
+      resetIOSDownloadButtonState();
       const isChecked = document.getElementById('selectPageCheckbox').checked;
       const { startIndex, endIndex } = getVisibleRange();
 
@@ -1168,6 +1182,7 @@
     }
 
     function selectAllAcrossPages() {
+      resetIOSDownloadButtonState();
       imageFiles.forEach((_, index) => selectedIndices.add(index));
       const { startIndex, endIndex } = getVisibleRange();
       for (let index = startIndex; index < endIndex; index++) {
@@ -1178,6 +1193,7 @@
     }
 
     function clearAllSelection() {
+      resetIOSDownloadButtonState();
       selectedIndices.clear();
       const { startIndex, endIndex } = getVisibleRange();
       for (let index = startIndex; index < endIndex; index++) {
@@ -1239,10 +1255,8 @@
       const file = imageFiles[currentLightboxIndex];
       const imgEl = document.getElementById('lbImage');
 
-      // แสดงภาพขนาดกลางที่โหลดไว้แล้วขึ้นมาก่อนทันที ไม่ให้ค้างรูปเก่า
       imgEl.src = file.thumbUrl || file.largeUrl;
 
-      // โหลดภาพคมชัดสูง (2048px) มาเปลี่ยนทับเมื่อพร้อม
       if (file.largeUrl && file.largeUrl !== file.thumbUrl) {
         const hiResImg = new Image();
         const targetIndex = currentLightboxIndex;
@@ -1254,7 +1268,6 @@
         hiResImg.src = file.largeUrl;
       }
 
-      // โหลดรูปรอบข้าง (ก่อนหน้า 1 รูป และถัดไป 2 รูป) รอไว้ล่วงหน้าให้ปัดลื่น
       [-1, 1, 2].forEach(offset => {
         const preloadIdx = (currentLightboxIndex + offset + imageFiles.length) % imageFiles.length;
         if (imageFiles[preloadIdx] && imageFiles[preloadIdx].largeUrl) {
@@ -1290,6 +1303,7 @@
     }
 
     function toggleCurrentLightboxSelectBtn() {
+      resetIOSDownloadButtonState();
       const isCurrentlySelected = selectedIndices.has(currentLightboxIndex);
       const newState = !isCurrentlySelected;
       const gridCb = document.getElementById(`cb-${currentLightboxIndex}`);
@@ -1381,11 +1395,28 @@
       if (e.key === 'ArrowLeft') prevImage();
     });
 
-    // ================= ดาวน์โหลดไฟล์ =================
+    // ================= ดาวน์โหลดไฟล์ (รองรับ iOS / iPadOS Share Sheet + Android + คอมพิวเตอร์) =================
     async function fetchFileBlob(file) {
       const res = await fetch(file.downloadUrl);
       if (!res.ok) throw new Error('ไม่สามารถดาวน์โหลดไฟล์ได้');
       return await res.blob();
+    }
+
+    async function triggerIOSShareSheet() {
+      if (preparedIOSFiles.length === 0) return;
+      const btn = document.getElementById('downloadSingleBtn');
+      const filesToShare = [...preparedIOSFiles];
+
+      try {
+        await navigator.share({
+          files: filesToShare,
+          title: currentTitle || 'บันทึกรูปภาพ'
+        });
+        resetIOSDownloadButtonState();
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        alert('ไม่สามารถเปิดหน้าต่างบันทึกรูปภาพได้ กรุณาลองกดปุ่มอีกครั้ง หรือใช้ปุ่ม "📚 โหลดแยกชุด" แทนครับ');
+      }
     }
 
     async function downloadSingleByIndex(index) {
@@ -1426,10 +1457,11 @@
 
       const btn = document.getElementById('downloadSingleBtn');
       const zipBtn = document.getElementById('downloadZipBtn');
-      const originalText = btn.innerText;
+      const originalText = '⬇️ โหลดภาพที่เลือก';
       const sortedSelection = Array.from(selectedIndices).sort((a, b) => a - b);
       const total = sortedSelection.length;
 
+      // พิเศษสำหรับ iPhone / iPad
       if (isIOSDevice() && navigator.canShare) {
         if (total > 30) {
           const ok = confirm(`คุณเลือกไว้ ${total} รูป บน iPhone / iPad แนะนำให้เลือกไม่เกิน 20–30 รูปต่อครั้งเพื่อไม่ให้หน่วยความจำเต็ม (หรือกดปุ่ม "📚 โหลดแยกชุด" แทน)\n\nต้องการดำเนินการต่อหรือไม่?`);
@@ -1438,7 +1470,7 @@
 
         btn.disabled = true;
         zipBtn.disabled = true;
-        const filesToShare = [];
+        preparedIOSFiles = [];
         let completed = 0;
 
         for (const index of sortedSelection) {
@@ -1446,33 +1478,46 @@
           btn.innerText = `กำลังเตรียม (${++completed}/${total})...`;
           try {
             const blob = await fetchFileBlob(file);
-            filesToShare.push(new File([blob], file.name, { type: blob.type || 'image/jpeg' }));
+            preparedIOSFiles.push(new File([blob], file.name, { type: blob.type || 'image/jpeg' }));
             if (total > 1) await new Promise(r => setTimeout(r, 350));
           } catch (err) {
             console.error('โหลดไฟล์ไม่สำเร็จ:', file.name, err);
           }
         }
 
-        btn.innerText = originalText;
         btn.disabled = false;
         zipBtn.disabled = false;
 
-        if (filesToShare.length > 0 && navigator.canShare({ files: filesToShare })) {
-          try {
-            await navigator.share({
-              files: filesToShare,
-              title: currentTitle || 'ดาวน์โหลดรูปภาพ'
-            });
-            return;
-          } catch (err) {
-            if (err && err.name === 'AbortError') return;
-          }
-        } else if (filesToShare.length === 0) {
+        if (preparedIOSFiles.length === 0) {
+          btn.innerText = originalText;
           alert('ไม่สามารถดึงไฟล์จาก Google Drive ได้ในขณะนี้ (ระบบจำกัดการดึงไฟล์ชั่วคราว กรุณารอสัก 1–2 นาทีแล้วลองใหม่ หรือกดปุ่ม "🗂️ เปิดใน Google Drive" แทนครับ)');
           return;
         }
+
+        if (preparedIOSFiles.length === 1) {
+          try {
+            await navigator.share({
+              files: preparedIOSFiles,
+              title: preparedIOSFiles[0].name
+            });
+            resetIOSDownloadButtonState();
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') {
+              resetIOSDownloadButtonState();
+              return;
+            }
+          }
+        }
+
+        btn.classList.remove('bg-blue-600', 'hover:bg-blue-500');
+        btn.classList.add('bg-emerald-600', 'hover:bg-emerald-500', 'animate-pulse');
+        btn.innerText = `📤 กดเพื่อบันทึกรูป (${preparedIOSFiles.length} รูป)`;
+        btn.onclick = triggerIOSShareSheet;
+        return;
       }
 
+      // การทำงานมาตรฐานสำหรับ Android และ คอมพิวเตอร์
       const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
       let dirHandle = null;
 
