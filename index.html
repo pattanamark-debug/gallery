@@ -57,7 +57,6 @@
   <!-- หน้าปกอัลบั้มแบบเต็มจอ (Full-Width Hero Cover Banner) -->
   <div id="heroBanner" class="hidden relative w-full h-[65vh] sm:h-[80vh] bg-slate-900 overflow-hidden border-b border-slate-800">
     <img id="heroCoverImg" src="" alt="Album Cover" style="object-position: center 25%;" class="w-full h-full object-cover">
-    <!-- เงาไล่ระดับสีเข้มด้านบนและด้านล่างให้ตัวหนังสืออ่านชัด -->
     <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-black/30"></div>
     
     <!-- ป้ายเครดิต / คำบรรยายมุมซ้ายบน (ถ้ามี) -->
@@ -491,6 +490,7 @@
       const zip = new JSZip();
       const total = endIdx - startIdx;
       let completed = 0;
+      let successCount = 0;
 
       try {
         for (let i = startIdx; i < endIdx; i++) {
@@ -499,9 +499,15 @@
           try {
             const blob = await fetchFileBlob(file);
             zip.file(file.name, blob);
+            successCount++;
           } catch (err) {
             console.error('โหลดไฟล์ไม่สำเร็จ:', file.name, err);
           }
+        }
+
+        if (successCount === 0) {
+          alert('ไม่สามารถดึงไฟล์จาก Google Drive ได้ในขณะนี้ (เครือข่ายมือถือหรือ Google Drive จำกัดการดึงไฟล์ชั่วคราว)\n\n💡 แนะนำให้กดปุ่ม "🗂️ เปิดใน Google Drive" เพื่อโหลดผ่านแอป Google Drive โดยตรงครับ');
+          return;
         }
 
         btn.innerText = 'กำลังสร้าง ZIP...';
@@ -1225,7 +1231,7 @@
       if (e.key === 'ArrowLeft') prevImage();
     });
 
-    // ================= ดาวน์โหลดไฟล์ =================
+    // ================= ดาวน์โหลดไฟล์ (ป้องกัน Google Sorry & เช็กผลสำเร็จจริง) =================
     async function fetchFileBlob(file) {
       const res = await fetch(file.downloadUrl);
       if (!res.ok) throw new Error('ไม่สามารถดาวน์โหลดไฟล์ได้');
@@ -1242,7 +1248,9 @@
         const blob = await fetchFileBlob(file);
         saveAs(blob, file.name);
       } catch {
-        window.open(file.downloadUrl, '_blank');
+        // ใช้ลิงก์ดาวน์โหลดมาตรฐานของ Google Drive แทน googleapis.com เพื่อป้องกันหน้า Google Sorry
+        const directDriveDownloadUrl = `https://drive.google.com/uc?export=download&id=${file.id}`;
+        window.open(directDriveDownloadUrl, '_blank');
       }
     }
 
@@ -1274,6 +1282,8 @@
       btn.disabled = true;
       zipBtn.disabled = true;
       let completed = 0;
+      let successCount = 0;
+      let failCount = 0;
 
       for (const index of sortedSelection) {
         const file = imageFiles[index];
@@ -1289,24 +1299,28 @@
             await writable.close();
           } else {
             saveAs(blob, file.name);
-            await new Promise(resolve => setTimeout(resolve, 650));
+            await new Promise(resolve => setTimeout(resolve, 900));
           }
+          successCount++;
         } catch (err) {
           console.error('โหลดไฟล์ไม่สำเร็จ:', file.name, err);
+          failCount++;
         }
       }
 
-      if (dirHandle) {
-        btn.innerText = `บันทึกครบ ${total} รูปแล้ว ✓`;
+      btn.disabled = false;
+      zipBtn.disabled = false;
+
+      if (successCount === 0 && failCount > 0) {
+        btn.innerText = originalText;
+        alert(`ไม่สามารถดึงไฟล์ต้นฉบับจาก Google Drive ได้ในขณะนี้ (${failCount} รูป)\n\nสาเหตุ: เครือข่ายมือถือหรือ Google Drive จำกัดการดึงไฟล์ชั่วคราว\n\n💡 แนะนำให้กดปุ่ม "📚 โหลดแยกชุด (50 รูป/ชุด)" หรือ "🗂️ เปิดใน Google Drive" แทนครับ`);
+      } else if (dirHandle || successCount > 0) {
+        btn.innerText = `บันทึกสำเร็จ ${successCount}/${total} รูป ✓`;
         setTimeout(() => {
           btn.innerText = originalText;
-          btn.disabled = false;
-          zipBtn.disabled = false;
         }, 2500);
       } else {
         btn.innerText = originalText;
-        btn.disabled = false;
-        zipBtn.disabled = false;
       }
     }
 
@@ -1332,6 +1346,7 @@
 
       const zip = new JSZip();
       let completed = 0;
+      let successCount = 0;
       const total = selectedIndices.size;
       const sortedSelection = Array.from(selectedIndices).sort((a, b) => a - b);
 
@@ -1342,9 +1357,18 @@
         try {
           const blob = await fetchFileBlob(file);
           zip.file(file.name, blob);
+          successCount++;
         } catch (err) {
           console.error('โหลดไฟล์ไม่สำเร็จ:', file.name, err);
         }
+      }
+
+      if (successCount === 0) {
+        alert('ไม่สามารถดึงไฟล์จาก Google Drive ได้ในขณะนี้ แนะนำให้กดปุ่ม "🗂️ เปิดใน Google Drive" เพื่อดาวน์โหลดผ่าน Google Drive โดยตรงครับ');
+        btn.innerText = originalText;
+        btn.disabled = false;
+        singleBtn.disabled = false;
+        return;
       }
 
       btn.innerText = 'กำลังบีบอัด ZIP...';
