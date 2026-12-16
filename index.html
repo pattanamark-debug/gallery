@@ -38,6 +38,13 @@
       height: 100%;
       object-fit: cover;
     }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-white min-h-screen flex flex-col">
@@ -237,7 +244,7 @@
         <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3.5">
           <p class="font-semibold text-blue-400 mb-1">⬇️ โหลดภาพที่เลือก (ปุ่มสีน้ำเงิน)</p>
           <p class="text-slate-400 leading-relaxed">
-            เหมาะสำหรับเวลาติ๊กเลือกรูปเฉพาะใบที่ชอบ <span class="text-slate-200">(1–15 ใบ)</span> รูปจะถูกเซฟลงเครื่องทีละไฟล์โดยไม่ต้องกดแตกไฟล์ ZIP
+            เหมาะสำหรับเวลาติ๊กเลือกรูปเฉพาะใบที่ชอบ <span class="text-slate-200">(1–20 ใบ)</span> รูปจะถูกเซฟลงอัลบั้มรูป (Photos / Gallery) โดยตรงโดยไม่ต้องแตกไฟล์ ZIP
           </p>
         </div>
         <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3.5">
@@ -279,39 +286,58 @@
     </div>
   </div>
 
-  <!-- หน้าต่างดูรูปเต็มจอ (Lightbox Modal) -->
-  <div id="lightbox" class="hidden fixed inset-0 z-50 bg-black/95 flex flex-col justify-between p-4 select-none">
-    <div class="flex justify-between items-center text-white z-10">
-      <div class="flex items-center gap-3">
-        <label class="flex items-center gap-2 bg-slate-800/80 hover:bg-slate-700 px-3 py-1.5 rounded-lg cursor-pointer border border-slate-700">
-          <input type="checkbox" id="lbCheckbox" onchange="toggleCurrentLightboxSelect()" class="w-5 h-5 rounded accent-blue-500">
-          <span class="text-sm">เลือกรูปนี้</span>
-        </label>
-        <span id="lbFilename" class="text-sm text-slate-300 truncate max-w-[160px] sm:max-w-md"></span>
+  <!-- หน้าต่างดูรูปเต็มจอดีไซน์ใหม่ (ปุ่มลูกศร < > แสดงทุกหน้าจอ + ปัดนิ้วซ้าย-ขวา + แถบภาพย่อ 8 รูป + ปุ่มกดด้านล่าง) -->
+  <div id="lightbox" class="hidden fixed inset-0 z-50 bg-slate-950/98 flex flex-col justify-between p-3 sm:p-4 select-none">
+    
+    <!-- แถบด้านบน: เลขลำดับภาพ & ปุ่มปิด -->
+    <div class="flex justify-between items-center text-white z-10 px-1">
+      <div class="bg-slate-900/90 border border-slate-800 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-200">
+        <span id="lbCounter">1 / 1</span>
       </div>
-      <div class="flex items-center gap-2">
-        <button onclick="downloadSingleByIndex(currentLightboxIndex)" class="bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded-lg text-sm font-medium transition cursor-pointer">
-          ⬇️ ดาวน์โหลดไฟล์เต็ม
-        </button>
-        <button onclick="closeLightbox()" class="bg-slate-800 hover:bg-red-600 w-9 h-9 rounded-lg flex items-center justify-center text-lg font-bold transition cursor-pointer">
-          ✕
-        </button>
-      </div>
+      <button onclick="closeLightbox()" class="bg-rose-600/90 hover:bg-rose-500 text-white w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-base sm:text-lg font-bold transition cursor-pointer shadow-lg">
+        ✕
+      </button>
     </div>
 
-    <div class="relative flex-1 flex items-center justify-center my-2 overflow-hidden">
-      <button onclick="prevImage()" class="absolute left-2 sm:left-4 bg-black/60 hover:bg-black/90 text-white w-11 h-11 rounded-full flex items-center justify-center text-xl border border-slate-700 transition cursor-pointer z-10">
+    <!-- พื้นที่แสดงภาพตรงกลาง (รองรับปัดนิ้วซ้าย-ขวา + ปุ่มลูกศร < > ทุกหน้าจอ) -->
+    <div id="lbTouchArea" class="relative flex-1 flex items-center justify-center my-2 overflow-hidden touch-pan-y">
+      <button onclick="prevImage()" class="flex absolute left-2 sm:left-4 bg-black/60 hover:bg-black/90 text-white w-10 h-10 sm:w-11 sm:h-11 rounded-full items-center justify-center text-lg sm:text-xl border border-slate-700 transition cursor-pointer z-10 shadow-lg">
         ❮
       </button>
-      <img id="lbImage" src="" alt="" class="max-h-[80vh] max-w-[90vw] object-contain rounded-lg shadow-2xl">
-      <button onclick="nextImage()" class="absolute right-2 sm:right-4 bg-black/60 hover:bg-black/90 text-white w-11 h-11 rounded-full flex items-center justify-center text-xl border border-slate-700 transition cursor-pointer z-10">
+      
+      <img id="lbImage" src="" alt="" class="max-h-[58vh] sm:max-h-[65vh] max-w-[94vw] object-contain rounded-lg shadow-2xl transition-opacity duration-150">
+      
+      <button onclick="nextImage()" class="flex absolute right-2 sm:right-4 bg-black/60 hover:bg-black/90 text-white w-10 h-10 sm:w-11 sm:h-11 rounded-full items-center justify-center text-lg sm:text-xl border border-slate-700 transition cursor-pointer z-10 shadow-lg">
         ❯
       </button>
     </div>
 
-    <div class="text-center text-slate-400 text-sm">
-      <span id="lbCounter">1 / 1</span>
+    <!-- ส่วนควบคุมด้านล่าง: แถบภาพย่อ 8 รูป + ชื่อไฟล์ + ปุ่มเลือกภาพนี้ & ดาวน์โหลดภาพนี้ -->
+    <div class="flex flex-col items-center gap-2.5 pb-1 z-10">
+      
+      <!-- แถบภาพย่อใกล้เคียงรอบๆ ภาพปัจจุบัน (8 รูป) -->
+      <div id="lbFilmstrip" class="flex items-center justify-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar max-w-full py-1 px-2">
+        <!-- ภาพย่อ 8 รูปจะถูกสร้างอัตโนมัติที่นี่ -->
+      </div>
+
+      <!-- ชื่อไฟล์ -->
+      <p id="lbFilename" class="text-xs sm:text-sm text-slate-300 font-medium truncate max-w-[85vw]"></p>
+
+      <!-- ปุ่มเลือกภาพนี้ & ดาวน์โหลดภาพนี้ (วางด้านล่างให้กดมือเดียวสะดวก) -->
+      <div class="flex items-center justify-center gap-2.5 w-full max-w-md px-2">
+        <button id="lbSelectBtn" onclick="toggleCurrentLightboxSelectBtn()"
+          class="flex-1 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white py-2.5 px-4 rounded-full text-xs sm:text-sm font-semibold transition cursor-pointer flex items-center justify-center gap-1.5 shadow">
+          <span id="lbSelectIcon">♡</span>
+          <span id="lbSelectText">เลือกภาพนี้</span>
+        </button>
+
+        <button onclick="downloadSingleByIndex(currentLightboxIndex)"
+          class="flex-1 bg-blue-600 hover:bg-blue-500 text-white py-2.5 px-4 rounded-full text-xs sm:text-sm font-semibold transition cursor-pointer flex items-center justify-center gap-1.5 shadow-lg">
+          <span>⬇️ ดาวน์โหลดภาพนี้</span>
+        </button>
+      </div>
     </div>
+
   </div>
 
   <script>
@@ -319,6 +345,7 @@
     const API_KEY = 'AIzaSyDWENg9qlnJgVUuR43C4c-sXX-oKonNAdo'; 
     const ITEMS_PER_PAGE = 300;
     const BATCH_SIZE = 50;
+    const FILMSTRIP_COUNT = 8;
     const HISTORY_STORAGE_KEY = 'gallery_sent_history_v1';
 
     let imageFiles = [];
@@ -346,6 +373,11 @@
       return /Android/i.test(navigator.userAgent || '');
     }
 
+    function isIOSDevice() {
+      return /iPhone|iPad|iPod/i.test(navigator.userAgent || '') || 
+             (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
     function openInExternalBrowser(btn) {
       const currentUrl = window.location.href;
       if (isAndroidDevice()) {
@@ -364,6 +396,8 @@
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
+      setupLightboxSwipe();
+
       if (isInAppBrowser()) {
         document.getElementById('inAppWarningBanner').classList.remove('hidden');
         if (!isAndroidDevice()) {
@@ -753,6 +787,7 @@
                 width: w,
                 height: h,
                 thumbUrl: f.thumbnailLink ? f.thumbnailLink.replace(/=s\d+/, '=s600') : '',
+                miniThumbUrl: f.thumbnailLink ? f.thumbnailLink.replace(/=s\d+/, '=s160') : '',
                 largeUrl: f.thumbnailLink ? f.thumbnailLink.replace(/=s\d+/, '=s2048') : '',
                 coverUrl: `https://drive.google.com/thumbnail?id=${f.id}&sz=w1920`,
                 downloadUrl: `https://www.googleapis.com/drive/v3/files/${f.id}?alt=media&key=${API_KEY}`
@@ -1005,7 +1040,7 @@
           
           ${coverBtnHtml}
 
-          <button onclick="downloadSingleByIndex(${index})" title="ดาวน์โหลดรูปนี้"
+          <button onclick="downloadSingleByIndex(${index})" title="ดาวน์โหลดภาพนี้"
             class="absolute top-2 right-2 bg-slate-800/85 hover:bg-slate-700 text-white w-8 h-8 rounded-lg flex items-center justify-center transition z-10 cursor-pointer border border-white/10 shadow">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4" />
@@ -1201,17 +1236,78 @@
       document.getElementById('lbImage').src = file.largeUrl;
       document.getElementById('lbFilename').innerText = file.name;
       document.getElementById('lbCounter').innerText = `${currentLightboxIndex + 1} / ${imageFiles.length}`;
-      document.getElementById('lbCheckbox').checked = selectedIndices.has(currentLightboxIndex);
+      
+      updateLightboxSelectButtonUI();
+      renderLightboxFilmstrip();
     }
 
-    function toggleCurrentLightboxSelect() {
-      const isChecked = document.getElementById('lbCheckbox').checked;
+    function updateLightboxSelectButtonUI() {
+      const isSelected = selectedIndices.has(currentLightboxIndex);
+      const btn = document.getElementById('lbSelectBtn');
+      const icon = document.getElementById('lbSelectIcon');
+      const text = document.getElementById('lbSelectText');
+
+      if (isSelected) {
+        btn.classList.remove('bg-slate-900', 'hover:bg-slate-800', 'border-slate-700');
+        btn.classList.add('bg-emerald-600', 'hover:bg-emerald-500', 'border-emerald-400');
+        icon.innerText = '♥';
+        text.innerText = 'เลือกภาพนี้แล้ว';
+      } else {
+        btn.classList.add('bg-slate-900', 'hover:bg-slate-800', 'border-slate-700');
+        btn.classList.remove('bg-emerald-600', 'hover:bg-emerald-500', 'border-emerald-400');
+        icon.innerText = '♡';
+        text.innerText = 'เลือกภาพนี้';
+      }
+    }
+
+    function toggleCurrentLightboxSelectBtn() {
+      const isCurrentlySelected = selectedIndices.has(currentLightboxIndex);
+      const newState = !isCurrentlySelected;
       const gridCb = document.getElementById(`cb-${currentLightboxIndex}`);
-      if (gridCb) gridCb.checked = isChecked;
-      
-      if (isChecked) selectedIndices.add(currentLightboxIndex);
+      if (gridCb) gridCb.checked = newState;
+
+      if (newState) selectedIndices.add(currentLightboxIndex);
       else selectedIndices.delete(currentLightboxIndex);
+
       updateSelectionUI();
+      updateLightboxSelectButtonUI();
+      renderLightboxFilmstrip();
+    }
+
+    function renderLightboxFilmstrip() {
+      const strip = document.getElementById('lbFilmstrip');
+      const total = imageFiles.length;
+      if (total <= 1) {
+        strip.innerHTML = '';
+        return;
+      }
+
+      const count = Math.min(FILMSTRIP_COUNT, total);
+      let start = currentLightboxIndex - Math.floor(count / 2);
+      if (start < 0) start = 0;
+      if (start + count > total) start = Math.max(0, total - count);
+
+      let html = '';
+      for (let i = start; i < start + count; i++) {
+        const f = imageFiles[i];
+        const isCurrent = (i === currentLightboxIndex);
+        const isSelected = selectedIndices.has(i);
+
+        html += `
+          <button onclick="jumpToLightboxIndex(${i})"
+            class="relative w-11 h-11 sm:w-14 sm:h-14 rounded-lg overflow-hidden shrink-0 transition cursor-pointer border-2 ${isCurrent ? 'border-blue-500 scale-105 shadow-[0_0_10px_rgba(59,130,246,0.7)]' : 'border-transparent opacity-60 hover:opacity-100'}">
+            <img src="${f.miniThumbUrl || f.thumbUrl}" alt="${f.name}" class="w-full h-full object-cover">
+            ${isSelected ? `<span class="absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-slate-950"></span>` : ''}
+          </button>
+        `;
+      }
+      strip.innerHTML = html;
+    }
+
+    function jumpToLightboxIndex(index) {
+      if (index < 0 || index >= imageFiles.length) return;
+      currentLightboxIndex = index;
+      updateLightboxContent();
     }
 
     function nextImage() {
@@ -1224,6 +1320,31 @@
       updateLightboxContent();
     }
 
+    function setupLightboxSwipe() {
+      const touchArea = document.getElementById('lbTouchArea');
+      let touchStartX = 0;
+      let touchStartY = 0;
+
+      touchArea.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+
+      touchArea.addEventListener('touchend', (e) => {
+        if (e.changedTouches.length === 1) {
+          const deltaX = e.changedTouches[0].clientX - touchStartX;
+          const deltaY = e.changedTouches[0].clientY - touchStartY;
+
+          if (Math.abs(deltaX) > 45 && Math.abs(deltaX) > Math.abs(deltaY)) {
+            if (deltaX < 0) nextImage();
+            else prevImage();
+          }
+        }
+      }, { passive: true });
+    }
+
     document.addEventListener('keydown', (e) => {
       if (document.getElementById('lightbox').classList.contains('hidden')) return;
       if (e.key === 'Escape') closeLightbox();
@@ -1231,7 +1352,7 @@
       if (e.key === 'ArrowLeft') prevImage();
     });
 
-    // ================= ดาวน์โหลดไฟล์ (ป้องกัน Google Sorry & เช็กผลสำเร็จจริง) =================
+    // ================= ดาวน์โหลดไฟล์ =================
     async function fetchFileBlob(file) {
       const res = await fetch(file.downloadUrl);
       if (!res.ok) throw new Error('ไม่สามารถดาวน์โหลดไฟล์ได้');
@@ -1246,9 +1367,21 @@
       const file = imageFiles[index];
       try {
         const blob = await fetchFileBlob(file);
+
+        if (isIOSDevice() && navigator.canShare) {
+          const imageFileObj = new File([blob], file.name, { type: blob.type || 'image/jpeg' });
+          if (navigator.canShare({ files: [imageFileObj] })) {
+            await navigator.share({
+              files: [imageFileObj],
+              title: file.name
+            });
+            return;
+          }
+        }
+
         saveAs(blob, file.name);
-      } catch {
-        // ใช้ลิงก์ดาวน์โหลดมาตรฐานของ Google Drive แทน googleapis.com เพื่อป้องกันหน้า Google Sorry
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
         const directDriveDownloadUrl = `https://drive.google.com/uc?export=download&id=${file.id}`;
         window.open(directDriveDownloadUrl, '_blank');
       }
@@ -1267,6 +1400,45 @@
       const originalText = btn.innerText;
       const sortedSelection = Array.from(selectedIndices).sort((a, b) => a - b);
       const total = sortedSelection.length;
+
+      if (isIOSDevice() && navigator.canShare) {
+        if (total > 30) {
+          const ok = confirm(`คุณเลือกไว้ ${total} รูป บน iPhone แนะนำให้เลือกไม่เกิน 20–30 รูปต่อครั้งเพื่อไม่ให้หน่วยความจำเต็ม (หรือกดปุ่ม "📚 โหลดแยกชุด" แทน)\n\nต้องการดำเนินการต่อหรือไม่?`);
+          if (!ok) return;
+        }
+
+        btn.disabled = true;
+        zipBtn.disabled = true;
+        const filesToShare = [];
+        let completed = 0;
+
+        for (const index of sortedSelection) {
+          const file = imageFiles[index];
+          btn.innerText = `กำลังเตรียม (${++completed}/${total})...`;
+          try {
+            const blob = await fetchFileBlob(file);
+            filesToShare.push(new File([blob], file.name, { type: blob.type || 'image/jpeg' }));
+          } catch (err) {
+            console.error('โหลดไฟล์ไม่สำเร็จ:', file.name, err);
+          }
+        }
+
+        btn.innerText = originalText;
+        btn.disabled = false;
+        zipBtn.disabled = false;
+
+        if (filesToShare.length > 0 && navigator.canShare({ files: filesToShare })) {
+          try {
+            await navigator.share({
+              files: filesToShare,
+              title: currentTitle || 'ดาวน์โหลดรูปภาพ'
+            });
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+      }
 
       const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
       let dirHandle = null;
