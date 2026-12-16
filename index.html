@@ -117,7 +117,7 @@
           </div>
           <div>
             <label class="block text-xs text-slate-400 mb-1">3. คำบรรยาย / วันที่ / เครดิต (ไม่บังคับ)</label>
-            <input type="text" id="albumSubtitleInput" oninput="updateAlbumHeaderAndLink()" placeholder="เช่น 15 ธ.ค. 2026 | Markphoto" 
+            <input type="text" id="albumSubtitleInput" oninput="updateAlbumHeaderAndLink()" placeholder="เช่น 15 ธ.ค. 2026 | อีสานสตูดิโอ" 
               class="w-full px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 focus:outline-none focus:border-blue-500 text-white">
           </div>
         </div>
@@ -238,7 +238,7 @@
         <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3.5">
           <p class="font-semibold text-amber-400 mb-1">📚 โหลดแยกชุด (50 รูป/ชุด)</p>
           <p class="text-slate-400 leading-relaxed">
-            <span class="text-slate-200">แนะนำสำหรับมือถือ (iPhone / Android)</span> ที่ต้องการโหลดรูปจำนวนมาก ระบบจะแบ่งเป็นชุดละ 50 รูป (1–50, 51–100...) โหลดทีละชุดไม่ค้าง และมีป้ายบอกชุดที่โหลดแล้ว
+            <span class="text-slate-200">แนะนำสำหรับมือถือ (iPhone / Android / iPad)</span> ที่ต้องการโหลดรูปจำนวนมาก ระบบจะแบ่งเป็นชุดละ 50 รูป (1–50, 51–100...) โหลดทีละชุดไม่ค้าง และมีป้ายบอกชุดที่โหลดแล้ว
           </p>
         </div>
         <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3.5">
@@ -373,9 +373,13 @@
       return /Android/i.test(navigator.userAgent || '');
     }
 
+    // ตรวจจับ iPhone / iPad รวมถึง iPadOS ที่เปิดโหมดเว็บไซต์สำหรับเดสก์ท็อป (Macintosh)
     function isIOSDevice() {
-      return /iPhone|iPad|iPod/i.test(navigator.userAgent || '') || 
-             (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const ua = navigator.userAgent || '';
+      const isStandardIOS = /iPhone|iPad|iPod/i.test(ua);
+      const isIPadOSDesktopMode = (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
+                                  (/Macintosh/i.test(ua) && 'ontouchend' in document);
+      return isStandardIOS || isIPadOSDesktopMode;
     }
 
     function openInExternalBrowser(btn) {
@@ -1428,7 +1432,7 @@
 
       if (isIOSDevice() && navigator.canShare) {
         if (total > 30) {
-          const ok = confirm(`คุณเลือกไว้ ${total} รูป บน iPhone แนะนำให้เลือกไม่เกิน 20–30 รูปต่อครั้งเพื่อไม่ให้หน่วยความจำเต็ม (หรือกดปุ่ม "📚 โหลดแยกชุด" แทน)\n\nต้องการดำเนินการต่อหรือไม่?`);
+          const ok = confirm(`คุณเลือกไว้ ${total} รูป บน iPhone / iPad แนะนำให้เลือกไม่เกิน 20–30 รูปต่อครั้งเพื่อไม่ให้หน่วยความจำเต็ม (หรือกดปุ่ม "📚 โหลดแยกชุด" แทน)\n\nต้องการดำเนินการต่อหรือไม่?`);
           if (!ok) return;
         }
 
@@ -1443,6 +1447,7 @@
           try {
             const blob = await fetchFileBlob(file);
             filesToShare.push(new File([blob], file.name, { type: blob.type || 'image/jpeg' }));
+            if (total > 1) await new Promise(r => setTimeout(r, 350));
           } catch (err) {
             console.error('โหลดไฟล์ไม่สำเร็จ:', file.name, err);
           }
@@ -1462,6 +1467,9 @@
           } catch (err) {
             if (err && err.name === 'AbortError') return;
           }
+        } else if (filesToShare.length === 0) {
+          alert('ไม่สามารถดึงไฟล์จาก Google Drive ได้ในขณะนี้ (ระบบจำกัดการดึงไฟล์ชั่วคราว กรุณารอสัก 1–2 นาทีแล้วลองใหม่ หรือกดปุ่ม "🗂️ เปิดใน Google Drive" แทนครับ)');
+          return;
         }
       }
 
