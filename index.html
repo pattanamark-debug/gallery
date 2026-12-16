@@ -54,22 +54,33 @@
     </div>
   </div>
 
-  <!-- ส่วนแสดงหน้าปกอัลบั้ม (Hero Cover Banner) -->
-  <div id="heroBanner" class="hidden relative w-full bg-slate-900 overflow-hidden border-b border-slate-800">
-    <img id="heroBgBlur" src="" alt="" class="absolute inset-0 w-full h-full object-cover blur-2xl opacity-35 scale-110 pointer-events-none">
+  <!-- หน้าปกอัลบั้มแบบเต็มจอ (Full-Width Hero Cover Banner) -->
+  <div id="heroBanner" class="hidden relative w-full h-[65vh] sm:h-[80vh] bg-slate-900 overflow-hidden border-b border-slate-800">
+    <img id="heroCoverImg" src="" alt="Album Cover" style="object-position: center 25%;" class="w-full h-full object-cover">
+    <!-- เงาไล่ระดับสีเข้มด้านบนและด้านล่างให้ตัวหนังสืออ่านชัด -->
+    <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-black/30"></div>
     
-    <div class="relative max-w-6xl mx-auto flex justify-center items-center">
-      <img id="heroCoverImg" src="" alt="Album Cover" class="w-full max-h-[75vh] object-contain shadow-2xl">
-      <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/30 to-transparent"></div>
+    <!-- ป้ายเครดิต / คำบรรยายมุมซ้ายบน (ถ้ามี) -->
+    <div id="heroTopBadge" class="hidden absolute top-4 left-4 sm:top-6 sm:left-8 bg-black/50 backdrop-blur-md border border-white/15 px-3.5 py-1.5 rounded-full text-xs sm:text-sm text-slate-200 shadow-lg">
+    </div>
+
+    <!-- ชื่ออัลบั้มและปุ่มเปิดชมแกลลอรี่ตรงกลางด้านล่าง -->
+    <div class="absolute bottom-8 sm:bottom-12 left-4 right-4 text-center flex flex-col items-center">
+      <h1 id="displayAlbumTitle" class="text-3xl sm:text-5xl md:text-6xl font-bold text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)] tracking-wide mb-2.5 max-w-4xl"></h1>
+      <p id="displayAlbumSubtitle" class="text-sm sm:text-lg text-slate-200 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] max-w-2xl mb-4"></p>
       
-      <div class="absolute bottom-6 left-4 right-4 text-center">
-        <h1 id="displayAlbumTitle" class="text-2xl sm:text-4xl md:text-5xl font-bold text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] tracking-wide mb-1.5"></h1>
-        <p id="displayAlbumSubtitle" class="text-sm sm:text-lg text-slate-200 drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] max-w-2xl mx-auto"></p>
+      <div class="flex flex-wrap items-center justify-center gap-2.5">
+        <span id="heroPhotoCountBadge" class="bg-black/60 backdrop-blur-md border border-white/20 text-white px-4 py-2 rounded-full text-xs sm:text-sm font-medium shadow-lg">
+          0 ภาพ
+        </span>
+        <button onclick="scrollToGallery()" class="bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/30 text-white px-5 py-2 rounded-full text-xs sm:text-sm font-semibold transition cursor-pointer shadow-lg flex items-center gap-1.5">
+          <span>↓ เปิดชมแกลลอรี่</span>
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- ส่วนแสดงชื่ออัลบั้มแบบเรียบ -->
+  <!-- ส่วนแสดงชื่ออัลบั้มแบบเรียบ (กรณีไม่ได้ตั้งภาพหน้าปก) -->
   <div id="simpleHeader" class="hidden max-w-7xl mx-auto pt-8 px-4 sm:px-6 text-center">
     <h1 id="simpleAlbumTitle" class="text-2xl sm:text-4xl font-bold text-white mb-1"></h1>
     <p id="simpleAlbumSubtitle" class="text-sm sm:text-base text-slate-400"></p>
@@ -117,7 +128,7 @@
       <div id="shareBox" class="hidden mt-5 pt-4 border-t border-slate-800">
         <div class="flex flex-wrap justify-between items-center gap-2 mb-1.5">
           <label class="text-xs text-emerald-400 font-semibold">✨ ลิงก์สำหรับส่งให้ลูกค้า:</label>
-          <span class="text-xs text-amber-400">💡 คลิกปุ่ม ⭐ บนรูปภาพด้านล่างเพื่อตั้งเป็นภาพหน้าปก</span>
+          <span class="text-xs text-amber-400">💡 คลิกปุ่ม ⭐ บนรูปภาพด้านล่างเพื่อตั้งเป็นภาพหน้าปกเต็มจอ</span>
         </div>
         <div class="flex flex-col sm:flex-row gap-2">
           <input type="text" id="shareUrlInput" readonly 
@@ -151,7 +162,7 @@
 
     <!-- แถบเครื่องมือด้านบน (Sticky Action Bar) -->
     <div id="actionBar" class="hidden flex-wrap justify-between items-center gap-3 bg-slate-900/95 backdrop-blur p-3.5 sm:p-4 rounded-xl mb-5 sticky top-3 z-20 shadow-xl border border-slate-800">
-      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+      <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
         <label class="flex items-center gap-2 bg-slate-800/80 hover:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700 cursor-pointer select-none">
           <input type="checkbox" id="selectPageCheckbox" onchange="toggleSelectCurrentPage()" class="w-4 h-4 rounded accent-blue-500 cursor-pointer">
           <span class="text-xs sm:text-sm font-medium">เลือกหน้านี้</span>
@@ -181,6 +192,11 @@
           class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition">
           🗂️ เปิดใน Google Drive
         </a>
+
+        <button onclick="openBatchDownloadModal()" id="batchModalBtn"
+          class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer shadow-lg">
+          📚 โหลดแยกชุด (50 รูป/ชุด)
+        </button>
 
         <button onclick="downloadIndividualFiles()" id="downloadSingleBtn" disabled
           class="bg-blue-600 disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed hover:bg-blue-500 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer shadow-lg">
@@ -212,22 +228,56 @@
       <h3 class="font-semibold text-white mb-3 flex items-center gap-2">
         <span>💡 คำแนะนำการดาวน์โหลดรูปภาพ</span>
       </h3>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
         <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3.5">
-          <p class="font-semibold text-blue-400 mb-1">⬇️ โหลดภาพที่เลือก (ปุ่มสีน้ำเงิน)</p>
+          <p class="font-semibold text-amber-400 mb-1">📚 โหลดแยกชุด (50 รูป/ชุด)</p>
           <p class="text-slate-400 leading-relaxed">
-            เหมาะสำหรับเวลาเลือกรูป <span class="text-slate-200">ไม่กี่ใบ (เช่น 1–10 ใบ)</span> หรือใช้บนมือถือ Android ที่อยากให้รูปวิ่งเข้าแกลลอรี่โดยตรง ไม่ต้องมานั่งกดแตกไฟล์ (บนคอมพิวเตอร์จะให้เลือกโฟลเดอร์ปลายทาง 1 ครั้งแล้วเซฟรวดเดียว)
+            <span class="text-slate-200">แนะนำสำหรับมือถือ (iPhone / Android)</span> ที่ต้องการโหลดรูปจำนวนมาก ระบบจะแบ่งเป็นชุดละ 50 รูป (1–50, 51–100...) โหลดทีละชุดไม่ค้าง และมีป้ายบอกชุดที่โหลดแล้ว
           </p>
         </div>
         <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3.5">
-          <p class="font-semibold text-emerald-400 mb-1">📦 โหลดรวม (.ZIP) (ปุ่มสีเขียว)</p>
+          <p class="font-semibold text-blue-400 mb-1">⬇️ โหลดภาพที่เลือก (ปุ่มสีน้ำเงิน)</p>
           <p class="text-slate-400 leading-relaxed">
-            เหมาะสำหรับเวลาเลือกรูป <span class="text-slate-200">หลายสิบใบ (เช่น 20–200 ใบ)</span> บนคอมพิวเตอร์ หรือใช้บน iPhone / iPad เพราะโหลดแค่ไฟล์เดียวจบ ไม่ติดบล็อกเบราว์เซอร์ (หากต้องการโหลดครบทุกใบแนะนำให้กดปุ่ม <span class="text-slate-200">🗂️ เปิดใน Google Drive</span> ด้านบน)
+            เหมาะสำหรับเวลาติ๊กเลือกรูปเฉพาะใบที่ชอบ <span class="text-slate-200">(1–15 ใบ)</span> รูปจะถูกเซฟลงเครื่องทีละไฟล์โดยไม่ต้องกดแตกไฟล์ ZIP
+          </p>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3.5">
+          <p class="font-semibold text-emerald-400 mb-1">📦 โหลดรวม (.ZIP) / Google Drive</p>
+          <p class="text-slate-400 leading-relaxed">
+            เหมาะสำหรับบนคอมพิวเตอร์ที่ต้องการรวมรูปที่ติ๊กเลือกไว้เป็นไฟล์เดียว หรือกด <span class="text-slate-200">🗂️ เปิดใน Google Drive</span> เพื่อดาวน์โหลดทั้งหมดทีเดียว
           </p>
         </div>
       </div>
     </div>
 
+  </div>
+
+  <!-- หน้าต่างป๊อปอัปโหลดแยกชุด (Batch Download Modal - ชุดละ 50 รูป) -->
+  <div id="batchModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-800 flex justify-between items-center">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            <span>📚 ดาวน์โหลดแยกชุด (ชุดละ 50 รูป)</span>
+          </h3>
+          <p class="text-xs text-slate-400 mt-0.5">กดดาวน์โหลดทีละชุดเป็นไฟล์ .ZIP (เหมาะสำหรับมือถือ ไม่ค้าง)</p>
+        </div>
+        <button onclick="closeBatchDownloadModal()" id="closeBatchModalBtn" class="bg-slate-800 hover:bg-slate-700 text-slate-300 w-9 h-9 rounded-xl flex items-center justify-center font-bold cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <div id="batchListContainer" class="p-4 sm:p-5 overflow-y-auto space-y-2.5 flex-1">
+        <!-- รายการชุดละ 50 รูปจะถูกสร้างอัตโนมัติที่นี่ -->
+      </div>
+
+      <div class="p-3.5 bg-slate-950/80 border-t border-slate-800 flex justify-between items-center text-xs text-slate-400">
+        <span>ระบบจะจำชุดที่โหลดแล้วให้อัตโนมัติ</span>
+        <button onclick="resetDownloadedBatches()" class="text-rose-400 hover:text-rose-300 underline cursor-pointer">
+          ล้างสถานะ "โหลดแล้ว"
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- หน้าต่างดูรูปเต็มจอ (Lightbox Modal) -->
@@ -269,6 +319,7 @@
     // ⚠️ นำ API Key จากโปรเจกต์ Gallery Web 2 มาใส่ตรงนี้
     const API_KEY = 'AIzaSyDWENg9qlnJgVUuR43C4c-sXX-oKonNAdo'; 
     const ITEMS_PER_PAGE = 300;
+    const BATCH_SIZE = 50;
     const HISTORY_STORAGE_KEY = 'gallery_sent_history_v1';
 
     let imageFiles = [];
@@ -277,6 +328,7 @@
     let isShowAllMode = false;
     let layoutMode = 'justified';
     let currentLightboxIndex = 0;
+    let isBatchDownloading = false;
 
     let currentFolderId = '';
     let defaultFetchedTitle = '';
@@ -306,6 +358,10 @@
         btn.innerText = 'คัดลอกลิงก์แล้ว ✓ (นำไปวางใน Safari)';
         setTimeout(() => btn.innerText = old, 3000);
       }
+    }
+
+    function scrollToGallery() {
+      document.getElementById('galleryTopAnchor').scrollIntoView({ behavior: 'smooth' });
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
@@ -344,6 +400,124 @@
         renderHistoryList();
       }
     });
+
+    // ================= ระบบโหลดแยกชุด (ชุดละ 50 รูป + จำสถานะโหลดแล้ว) =================
+    function getBatchStorageKey() {
+      return `downloaded_batches_${currentFolderId || 'default'}`;
+    }
+
+    function getDownloadedBatchesSet() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(getBatchStorageKey())) || [];
+        return new Set(arr);
+      } catch {
+        return new Set();
+      }
+    }
+
+    function markBatchAsDownloaded(batchNum) {
+      const set = getDownloadedBatchesSet();
+      set.add(batchNum);
+      localStorage.setItem(getBatchStorageKey(), JSON.stringify(Array.from(set)));
+    }
+
+    function resetDownloadedBatches() {
+      if (isBatchDownloading) return;
+      localStorage.removeItem(getBatchStorageKey());
+      renderBatchList();
+    }
+
+    function openBatchDownloadModal() {
+      if (imageFiles.length === 0) return;
+      renderBatchList();
+      document.getElementById('batchModal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeBatchDownloadModal() {
+      if (isBatchDownloading) {
+        alert('กำลังบีบอัดไฟล์ชุดนี้อยู่ กรุณารอสักครู่จนเสร็จก่อนปิดหน้าต่างครับ');
+        return;
+      }
+      document.getElementById('batchModal').classList.add('hidden');
+      document.body.style.overflow = 'auto';
+    }
+
+    function renderBatchList() {
+      const container = document.getElementById('batchListContainer');
+      const totalImages = imageFiles.length;
+      const totalBatches = Math.ceil(totalImages / BATCH_SIZE);
+      const downloadedSet = getDownloadedBatchesSet();
+
+      let html = '';
+      for (let b = 1; b <= totalBatches; b++) {
+        const startIdx = (b - 1) * BATCH_SIZE;
+        const endIdx = Math.min(startIdx + BATCH_SIZE, totalImages);
+        const count = endIdx - startIdx;
+        const isDone = downloadedSet.has(b);
+
+        html += `
+          <div class="flex items-center justify-between gap-3 bg-slate-950/90 border ${isDone ? 'border-emerald-500/40' : 'border-slate-800'} rounded-xl px-4 py-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-sm text-white">ชุดที่ ${b} : ภาพที่ ${startIdx + 1} – ${endIdx}</span>
+                ${isDone ? `<span class="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[11px] px-2 py-0.5 rounded-full font-semibold">✓ โหลดแล้ว</span>` : ''}
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5">จำนวน ${count} รูป (ไฟล์ .ZIP)</p>
+            </div>
+
+            <button id="batch-btn-${b}" onclick="downloadBatchZip(${b}, ${startIdx}, ${endIdx})"
+              class="${isDone ? 'bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white' : 'bg-amber-500 hover:bg-amber-400 text-slate-950'} px-3.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer shrink-0">
+              ${isDone ? '⬇️ โหลดซ้ำ' : '⬇️ โหลดชุดนี้'}
+            </button>
+          </div>
+        `;
+      }
+      container.innerHTML = html;
+    }
+
+    async function downloadBatchZip(batchNum, startIdx, endIdx) {
+      if (isInAppBrowser()) {
+        alert('เบราว์เซอร์ในแอปแชท (Messenger / LINE) บล็อกการดาวน์โหลดไฟล์ กรุณากดปุ่มสีดำด้านบนสุดเพื่อเปิดใน Chrome / Safari ก่อนครับ');
+        return;
+      }
+      if (isBatchDownloading) return;
+
+      isBatchDownloading = true;
+      const btn = document.getElementById(`batch-btn-${batchNum}`);
+      const allBtns = document.querySelectorAll('#batchListContainer button');
+      allBtns.forEach(b => b.disabled = true);
+
+      const zip = new JSZip();
+      const total = endIdx - startIdx;
+      let completed = 0;
+
+      try {
+        for (let i = startIdx; i < endIdx; i++) {
+          const file = imageFiles[i];
+          btn.innerText = `กำลังเตรียม (${++completed}/${total})...`;
+          try {
+            const blob = await fetchFileBlob(file);
+            zip.file(file.name, blob);
+          } catch (err) {
+            console.error('โหลดไฟล์ไม่สำเร็จ:', file.name, err);
+          }
+        }
+
+        btn.innerText = 'กำลังสร้าง ZIP...';
+        const content = await zip.generateAsync({ type: 'blob' });
+        const baseName = currentTitle ? currentTitle : 'photos';
+        const zipName = `${baseName}_ชุด${batchNum}_(${startIdx + 1}-${endIdx}).zip`;
+        saveAs(content, zipName);
+
+        markBatchAsDownloaded(batchNum);
+      } catch (err) {
+        alert('เกิดข้อผิดพลาดในการดาวน์โหลดชุดนี้ กรุณาลองใหม่อีกครั้ง');
+      } finally {
+        isBatchDownloading = false;
+        renderBatchList();
+      }
+    }
 
     // ================= ระบบประวัติงานที่เคยสร้าง (LocalStorage) =================
     function getSavedHistory() {
@@ -658,6 +832,7 @@
     function renderAlbumHeader() {
       const heroBanner = document.getElementById('heroBanner');
       const simpleHeader = document.getElementById('simpleHeader');
+      const topBadge = document.getElementById('heroTopBadge');
 
       if (currentTitle) document.title = currentTitle;
 
@@ -673,9 +848,16 @@
         simpleHeader.classList.add('hidden');
         
         document.getElementById('heroCoverImg').src = coverFile.coverUrl;
-        document.getElementById('heroBgBlur').src = coverFile.coverUrl;
         document.getElementById('displayAlbumTitle').innerText = currentTitle;
         document.getElementById('displayAlbumSubtitle').innerText = currentSubtitle;
+        document.getElementById('heroPhotoCountBadge').innerText = `📸 ${imageFiles.length} ภาพ`;
+
+        if (currentSubtitle) {
+          topBadge.innerText = `✨ ${currentSubtitle}`;
+          topBadge.classList.remove('hidden');
+        } else {
+          topBadge.classList.add('hidden');
+        }
       } else if (currentTitle || currentSubtitle) {
         heroBanner.classList.add('hidden');
         simpleHeader.classList.remove('hidden');
@@ -1137,7 +1319,7 @@
       }
 
       if (selectedIndices.size > 400) {
-        const confirmLarge = confirm(`คุณเลือกไว้ ${selectedIndices.size} รูป การรวมไฟล์ ZIP จำนวนมากอาจทำให้เบราว์เซอร์ค้างได้\n\nแนะนำให้กด "โหลดภาพที่เลือก" (เลือกโฟลเดอร์ครั้งเดียว) หรือกดปุ่ม "เปิดใน Google Drive" แทน\n\nต้องการดำเนินการบีบอัด ZIP ต่อหรือไม่?`);
+        const confirmLarge = confirm(`คุณเลือกไว้ ${selectedIndices.size} รูป การรวมไฟล์ ZIP จำนวนมากอาจทำให้เบราว์เซอร์ค้างได้\n\nแนะนำให้กดปุ่ม "📚 โหลดแยกชุด (50 รูป/ชุด)" หรือ "เปิดใน Google Drive" แทน\n\nต้องการดำเนินการบีบอัด ZIP ต่อหรือไม่?`);
         if (!confirmLarge) return;
       }
 
