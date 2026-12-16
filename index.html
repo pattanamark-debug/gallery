@@ -4,10 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Photo Gallery & Client Delivery</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
   <style>
+    body {
+      font-family: 'Prompt', 'Kanit', sans-serif;
+    }
     .justified-gallery {
       display: flex;
       flex-wrap: wrap;
@@ -35,6 +41,18 @@
   </style>
 </head>
 <body class="bg-slate-950 text-white min-h-screen flex flex-col">
+
+  <!-- แถบแจ้งเตือนเมื่อลูกค้าเปิดผ่าน Messenger / LINE / Facebook -->
+  <div id="inAppWarningBanner" class="hidden bg-amber-500 text-slate-950 px-4 py-3 shadow-lg border-b border-amber-600 sticky top-0 z-50">
+    <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm">
+      <div id="inAppWarningText" class="font-medium text-center sm:text-left">
+        ⚠️ <b>คุณกำลังเปิดผ่านแอปแชท</b> ซึ่งบล็อกการดาวน์โหลดรูปภาพ กรุณาเปิดในเบราว์เซอร์หลักเพื่อโหลดรูปครับ
+      </div>
+      <button id="openExternalBrowserBtn" onclick="openInExternalBrowser(this)" class="bg-slate-950 text-white hover:bg-slate-800 px-4 py-2 rounded-lg font-bold text-xs shrink-0 cursor-pointer shadow">
+        🚀 เปิดใน Chrome เพื่อโหลดรูป
+      </button>
+    </div>
+  </div>
 
   <!-- ส่วนแสดงหน้าปกอัลบั้ม (Hero Cover Banner) -->
   <div id="heroBanner" class="hidden relative w-full bg-slate-900 overflow-hidden border-b border-slate-800">
@@ -248,6 +266,7 @@
   </div>
 
   <script>
+    // ⚠️ นำ API Key จากโปรเจกต์ Gallery Web 2 มาใส่ตรงนี้
     const API_KEY = 'AIzaSyDWENg9qlnJgVUuR43C4c-sXX-oKonNAdo'; 
     const ITEMS_PER_PAGE = 300;
     const HISTORY_STORAGE_KEY = 'gallery_sent_history_v1';
@@ -267,7 +286,37 @@
     let legacyCoverId = '';
     let isClientMode = false;
 
+    function isInAppBrowser() {
+      const ua = navigator.userAgent || navigator.vendor || window.opera;
+      return /FBAN|FBAV|Messenger|Instagram|Line/i.test(ua);
+    }
+
+    function isAndroidDevice() {
+      return /Android/i.test(navigator.userAgent || '');
+    }
+
+    function openInExternalBrowser(btn) {
+      const currentUrl = window.location.href;
+      if (isAndroidDevice()) {
+        const cleanUrl = currentUrl.replace(/^https?:\/\//, '');
+        window.location.href = `intent://${cleanUrl}#Intent;scheme=https;package=com.android.chrome;end`;
+      } else {
+        navigator.clipboard.writeText(currentUrl);
+        const old = btn.innerText;
+        btn.innerText = 'คัดลอกลิงก์แล้ว ✓ (นำไปวางใน Safari)';
+        setTimeout(() => btn.innerText = old, 3000);
+      }
+    }
+
     window.addEventListener('DOMContentLoaded', async () => {
+      if (isInAppBrowser()) {
+        document.getElementById('inAppWarningBanner').classList.remove('hidden');
+        if (!isAndroidDevice()) {
+          document.getElementById('inAppWarningText').innerHTML = '⚠️ <b>คุณกำลังเปิดผ่านแอปแชท</b> กรุณากด <b>•••</b> มุมขวาบน (หรือไอคอนเข็มทิศด้านล่าง) แล้วเลือก <b>"เปิดใน Safari"</b> เพื่อดาวน์โหลดรูปครับ';
+          document.getElementById('openExternalBrowserBtn').innerText = '📋 คัดลอกลิงก์ไปเปิดใน Safari';
+        }
+      }
+
       const urlParams = new URLSearchParams(window.location.search);
       const folderParam = urlParams.get('f') || urlParams.get('folder');
       
@@ -1002,6 +1051,10 @@
     }
 
     async function downloadSingleByIndex(index) {
+      if (isInAppBrowser()) {
+        alert('เบราว์เซอร์ในแอปแชท (Messenger / LINE) บล็อกการดาวน์โหลดไฟล์ กรุณากดปุ่มสีดำด้านบนสุดเพื่อเปิดใน Chrome / Safari ก่อนครับ');
+        return;
+      }
       const file = imageFiles[index];
       try {
         const blob = await fetchFileBlob(file);
@@ -1014,14 +1067,21 @@
     async function downloadIndividualFiles() {
       if (selectedIndices.size === 0) return;
 
+      if (isInAppBrowser()) {
+        alert('เบราว์เซอร์ในแอปแชท (Messenger / LINE) บล็อกการดาวน์โหลดไฟล์ กรุณากดปุ่มสีดำด้านบนสุดเพื่อเปิดใน Chrome / Safari ก่อนครับ');
+        return;
+      }
+
       const btn = document.getElementById('downloadSingleBtn');
       const zipBtn = document.getElementById('downloadZipBtn');
       const originalText = btn.innerText;
       const sortedSelection = Array.from(selectedIndices).sort((a, b) => a - b);
       const total = sortedSelection.length;
 
+      const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
       let dirHandle = null;
-      if ('showDirectoryPicker' in window && window.location.protocol !== 'file:') {
+
+      if (!isMobileDevice && 'showDirectoryPicker' in window && window.location.protocol !== 'file:') {
         try {
           dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
         } catch (err) {
@@ -1047,7 +1107,7 @@
             await writable.close();
           } else {
             saveAs(blob, file.name);
-            await new Promise(resolve => setTimeout(resolve, 400));
+            await new Promise(resolve => setTimeout(resolve, 650));
           }
         } catch (err) {
           console.error('โหลดไฟล์ไม่สำเร็จ:', file.name, err);
@@ -1070,6 +1130,11 @@
 
     async function downloadSelectedZip() {
       if (selectedIndices.size === 0) return;
+
+      if (isInAppBrowser()) {
+        alert('เบราว์เซอร์ในแอปแชท (Messenger / LINE) บล็อกการดาวน์โหลดไฟล์ กรุณากดปุ่มสีดำด้านบนสุดเพื่อเปิดใน Chrome / Safari ก่อนครับ');
+        return;
+      }
 
       if (selectedIndices.size > 400) {
         const confirmLarge = confirm(`คุณเลือกไว้ ${selectedIndices.size} รูป การรวมไฟล์ ZIP จำนวนมากอาจทำให้เบราว์เซอร์ค้างได้\n\nแนะนำให้กด "โหลดภาพที่เลือก" (เลือกโฟลเดอร์ครั้งเดียว) หรือกดปุ่ม "เปิดใน Google Drive" แทน\n\nต้องการดำเนินการบีบอัด ZIP ต่อหรือไม่?`);
