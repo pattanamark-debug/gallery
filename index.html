@@ -619,21 +619,9 @@
       }
     });
 
-    // ================= ดึงไฟล์เตรียมไว้เบื้องหลัง =================
+    // ================= ปิดการดึงล่วงหน้า เพื่อลดโอกาสติดลิมิต Google Drive API =================
     function prefetchImageForIOS(index) {
-      if (!isIOSDevice() || iosFileCache.has(index)) return;
-      const file = imageFiles[index];
-      if (!file) return;
-
-      iosFileCache.set(index, 'loading');
-      fetchFileBlob(file)
-        .then(blob => {
-          const obj = new File([blob], file.name, { type: blob.type || 'image/jpeg' });
-          iosFileCache.set(index, obj);
-        })
-        .catch(() => {
-          iosFileCache.delete(index);
-        });
+      return;
     }
 
     // ================= โหมดเลือกภาพ (กรอบน้ำเงิน + วงกลมน้ำเงิน + ติ๊กถูกสีขาว) =================
@@ -687,7 +675,6 @@
         iosFileCache.delete(index);
       } else {
         selectedIndices.add(index);
-        prefetchImageForIOS(index);
       }
 
       if (filterMode === 'selected') renderCurrentPage();
@@ -1890,11 +1877,18 @@
       if (e.key === 'ArrowLeft') prevImage();
     });
 
-    // ================= ดาวน์โหลดไฟล์เดี่ยว & ไฟล์ที่เลือก =================
+    // ================= ดาวน์โหลดไฟล์เดี่ยว & ไฟล์ที่เลือก (พร้อมลิงก์สำรอง CDN) =================
     async function fetchFileBlob(file) {
-      const res = await fetch(file.downloadUrl);
-      if (!res.ok) throw new Error('ไม่สามารถดาวน์โหลดไฟล์ได้');
-      return await res.blob();
+      try {
+        const res = await fetch(file.downloadUrl);
+        if (res.ok) return await res.blob();
+      } catch {}
+
+      // ทางสำรอง: ดึงผ่านลิงก์ความละเอียดสูงจาก Google CDN (ลดปัญหาติดโควตา API Key)
+      const fallbackUrl = file.largeUrl || `https://drive.google.com/thumbnail?id=${file.id}&sz=w2500`;
+      const res2 = await fetch(fallbackUrl);
+      if (!res2.ok) throw new Error('ไม่สามารถดาวน์โหลดไฟล์ได้');
+      return await res2.blob();
     }
 
     async function handleLightboxDownload() {
