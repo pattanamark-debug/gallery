@@ -82,7 +82,7 @@
         <div class="flex items-center justify-between bg-white px-3 py-2 rounded-xl shadow-sm border border-slate-200">
           <div class="flex items-center gap-2 text-xs text-slate-500 truncate">
             <span>✕</span>
-            <span class="truncate font-medium text-slate-700">pattanamark-debug.github.io </span>
+            <span class="truncate font-medium text-slate-700">แกลลอรี่รูปภาพ</span>
           </div>
           <div class="relative flex items-center justify-center">
             <span class="absolute inline-flex h-8 w-8 rounded-full border-2 border-red-500 animate-ping opacity-75"></span>
@@ -244,7 +244,7 @@
           </div>
           <div>
             <label class="block text-xs text-slate-400 mb-1">3. คำบรรยาย / วันที่ / เครดิต (ไม่บังคับ)</label>
-            <input type="text" id="albumSubtitleInput" oninput="updateAlbumHeaderAndLink()" placeholder="เช่น 15 ธ.ค. 2026 | Markphoto" 
+            <input type="text" id="albumSubtitleInput" oninput="updateAlbumHeaderAndLink()" placeholder="เช่น 15 ธ.ค. 2026 | อีสานสตูดิโอ" 
               class="w-full px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 focus:outline-none focus:border-blue-500 text-white">
           </div>
         </div>
@@ -356,6 +356,10 @@
         <button id="smartActionBtn" class="hidden w-full bg-blue-600 hover:bg-blue-500 text-white py-3.5 px-4 rounded-2xl text-sm font-bold transition cursor-pointer shadow-lg">
           📲 แตะเพื่อบันทึกชุดนี้
         </button>
+
+        <p class="text-[11px] text-slate-400 text-center leading-relaxed pt-0.5">
+          หากกดแล้วไม่เด้งให้บันทึก แตะ <span class="text-slate-200 font-semibold">•••</span> มุมขวาบน → เปิดใน <span class="text-slate-200 font-semibold">Safari / Chrome</span>
+        </p>
 
         <div id="smartFooterInfo" class="flex items-center justify-between pt-2 text-[11px] text-slate-400">
           <span id="smartOverallProgress">ความคืบหน้าอัลบั้ม: 0 / 0 รูป</span>
@@ -512,20 +516,8 @@
     }
 
     function showInAppModalIfNeeded() {
-      if (!isInAppBrowser() || allowInAppBypass) return false;
-      const browserName = document.getElementById('inAppBrowserName');
-      const menuLabel = document.getElementById('inAppMenuLabelText');
-
-      if (isIOSDevice()) {
-        browserName.innerText = 'Safari';
-        menuLabel.innerText = 'เปิดในเบราว์เซอร์ภายนอก';
-      } else {
-        browserName.innerText = 'Chrome';
-        menuLabel.innerText = 'เปิดในเบราว์เซอร์';
-      }
-
-      document.getElementById('inAppModal').classList.remove('hidden');
-      return true;
+      // ปล่อยให้กดใช้งานและเปิดเมนูแชร์ใน Messenger / LINE ได้เลย
+      return false;
     }
 
     function handleInAppExternalOpen(btn) {
