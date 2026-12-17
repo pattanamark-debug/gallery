@@ -45,14 +45,24 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
+    .hero-slide {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.9s ease-in-out;
+    }
+    .hero-slide.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-white min-h-screen flex flex-col pb-24">
 
-  <!-- ป๊อปอัปแนะนำวิธีเปิดในเบราว์เซอร์ (ดีไซน์ใหม่ พร้อมภาพจำลองเมนู + วงกลมสีแดงชี้จุดกด) -->
+  <!-- ป๊อปอัปแนะนำวิธีเปิดในเบราว์เซอร์ -->
   <div id="inAppModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white text-slate-900 rounded-3xl max-w-sm w-full p-5 shadow-2xl relative overflow-hidden">
-      
       <div class="flex justify-between items-start gap-3 mb-3">
         <div>
           <span class="inline-block bg-rose-100 text-rose-600 text-[11px] font-bold px-2.5 py-0.5 rounded-full mb-1">
@@ -117,33 +127,35 @@
           </button>
         </div>
       </div>
-
     </div>
   </div>
 
-  <!-- หน้าปกอัลบั้มแบบเต็มจอ (Full-Width Hero Cover Banner) -->
-  <div id="heroBanner" class="hidden relative w-full h-[65vh] sm:h-[80vh] bg-slate-900 overflow-hidden border-b border-slate-800">
-    <img id="heroCoverImg" src="" alt="Album Cover" style="object-position: center 25%;" class="w-full h-full object-cover">
-    <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-black/30"></div>
+  <!-- หน้าปกอัลบั้มแบบสไลด์อัตโนมัติ 5 หน้า (3 เดี่ยว + 1 คู่แนวตั้ง + 1 สามช่อง: ตั้ง 1 ซ้าย นอน 2 ขวา) -->
+  <div id="heroBanner" class="hidden relative w-full h-[62vh] sm:h-[82vh] bg-slate-950 overflow-hidden border-b border-slate-800">
+    <!-- คอนเทนเนอร์สไลด์ -->
+    <div id="heroSlidesContainer" class="w-full h-full relative"></div>
+
+    <!-- ชั้นไล่สีมืดเพื่อให้อ่านตัวหนังสือชัด -->
+    <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-black/30 z-10"></div>
     
-    <div id="heroTopBadge" class="hidden absolute top-4 left-4 sm:top-6 sm:left-8 bg-black/50 backdrop-blur-md border border-white/15 px-3.5 py-1.5 rounded-full text-xs sm:text-sm text-slate-200 shadow-lg">
+    <div id="heroTopBadge" class="hidden absolute top-4 left-4 sm:top-6 sm:left-8 bg-black/55 backdrop-blur-md border border-white/15 px-3.5 py-1.5 rounded-full text-xs sm:text-sm text-slate-200 shadow-lg z-20">
     </div>
 
-    <!-- ปุ่มเปิด/ปิดเพลงประกอบมุมขวาบนของหน้าปก -->
+    <!-- ปุ่มเปิด/ปิดเพลงประกอบมุมขวาบน -->
     <button id="bgmToggleBtn" onclick="toggleBackgroundMusic(event)" title="เปิด/ปิดเพลงประกอบ"
       class="absolute top-4 right-4 sm:top-6 sm:right-8 z-20 bg-black/55 hover:bg-black/75 backdrop-blur-md border border-white/25 text-white px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium shadow-lg transition cursor-pointer flex items-center gap-2">
       <span id="bgmIcon" class="text-base leading-none">🔇</span>
       <span id="bgmText" class="hidden sm:inline">เปิดเพลง</span>
     </button>
 
-    <!-- ไฟล์เพลงประกอบ bgm.mp3 -->
     <audio id="bgMusic" src="bgm.mp3" loop preload="auto"></audio>
 
-    <div class="absolute bottom-8 sm:bottom-12 left-4 right-4 text-center flex flex-col items-center">
-      <h1 id="displayAlbumTitle" class="text-3xl sm:text-5xl md:text-6xl font-bold text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)] tracking-wide mb-2.5 max-w-4xl"></h1>
-      <p id="displayAlbumSubtitle" class="text-sm sm:text-lg text-slate-200 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] max-w-2xl mb-4"></p>
+    <!-- ชื่ออัลบั้ม & ปุ่มเปิดชมแกลลอรี่ + จุดสลับสไลด์ -->
+    <div class="absolute bottom-7 sm:bottom-10 left-4 right-4 text-center flex flex-col items-center z-20 pointer-events-none">
+      <h1 id="displayAlbumTitle" class="text-2xl sm:text-5xl md:text-6xl font-bold text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)] tracking-wide mb-2 max-w-4xl"></h1>
+      <p id="displayAlbumSubtitle" class="text-xs sm:text-lg text-slate-200 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] max-w-2xl mb-4"></p>
       
-      <div class="flex flex-wrap items-center justify-center gap-2.5">
+      <div class="flex flex-wrap items-center justify-center gap-2.5 pointer-events-auto mb-4">
         <span id="heroPhotoCountBadge" class="bg-black/60 backdrop-blur-md border border-white/20 text-white px-4 py-2 rounded-full text-xs sm:text-sm font-medium shadow-lg">
           0 ภาพ
         </span>
@@ -151,6 +163,9 @@
           <span>↓ เปิดชมแกลลอรี่</span>
         </button>
       </div>
+
+      <!-- จุดไข่ปลาแสดงตำแหน่งสไลด์ -->
+      <div id="heroSlideDots" class="flex items-center justify-center gap-2 pointer-events-auto"></div>
     </div>
   </div>
 
@@ -166,7 +181,6 @@
   <div id="actionBar" class="hidden sticky top-0 z-30 w-full bg-slate-950/95 backdrop-blur-md border-b border-slate-800/90 shadow-xl">
     <div class="max-w-[1400px] mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-col gap-2.5">
       
-      <!-- แถวที่ 1: แท็บกรอง ทั้งหมด / ที่เลือกไว้ -->
       <div class="flex items-center justify-between gap-2">
         <div class="inline-flex items-center bg-slate-900 border border-slate-800 rounded-full p-1">
           <button onclick="setFilterMode('all')" id="filterAllBtn"
@@ -183,7 +197,6 @@
         </div>
       </div>
 
-      <!-- แถวที่ 2: ปุ่มโหมดเลือกภาพ & บันทึกทั้งหมดเข้าอัลบั้ม & ปรับมุมมอง -->
       <div class="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2">
         <button onclick="toggleSelectionMode()" id="toggleSelectModeBtn"
           class="bg-slate-900 hover:bg-slate-800 text-white border border-slate-700 px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold transition cursor-pointer flex items-center justify-center gap-1.5">
@@ -231,7 +244,7 @@
           </div>
           <div>
             <label class="block text-xs text-slate-400 mb-1">3. คำบรรยาย / วันที่ / เครดิต (ไม่บังคับ)</label>
-            <input type="text" id="albumSubtitleInput" oninput="updateAlbumHeaderAndLink()" placeholder="เช่น 15 ธ.ค. 2026 | อีสานสตูดิโอ" 
+            <input type="text" id="albumSubtitleInput" oninput="updateAlbumHeaderAndLink()" placeholder="เช่น 15 ธ.ค. 2026 | Markphoto" 
               class="w-full px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 focus:outline-none focus:border-blue-500 text-white">
           </div>
         </div>
@@ -247,7 +260,7 @@
       <div id="shareBox" class="hidden mt-5 pt-4 border-t border-slate-800">
         <div class="flex flex-wrap justify-between items-center gap-2 mb-1.5">
           <label class="text-xs text-emerald-400 font-semibold">✨ ลิงก์สำหรับส่งให้ลูกค้า:</label>
-          <span class="text-xs text-amber-400">💡 คลิกปุ่ม ⭐ บนรูปภาพด้านล่างเพื่อตั้งเป็นภาพหน้าปกเต็มจอ</span>
+          <span class="text-xs text-amber-400">💡 กดปุ่ม ☆ เลือกปกได้สูงสุด 8 รูป (1–3 เดี่ยว / 4–5 แนวตั้งคู่ / 6 ตั้งซ้าย + 7–8 นอนขวา)</span>
         </div>
         <div class="flex flex-col sm:flex-row gap-2">
           <input type="text" id="shareUrlInput" readonly 
@@ -257,7 +270,7 @@
               class="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded-lg text-sm font-semibold transition cursor-pointer whitespace-nowrap">
               คัดลอกลิงก์
             </button>
-            <button onclick="shortenWithTinyUrl()" id="shortBtn" title="ย่อลิงก์ให้สั้นที่สุดด้วย TinyURL"
+            <button onclick="shortenWithTinyUrl()" id="shortBtn" title="ย่อลิงก์ให้สั้นที่สุด"
               class="flex-1 sm:flex-none bg-indigo-600 hover:bg-indigo-500 px-3.5 py-2 rounded-lg text-sm font-semibold transition cursor-pointer whitespace-nowrap">
               ✂️ ย่อสั้นพิเศษ
             </button>
@@ -278,17 +291,13 @@
       </div>
     </div>
 
-    <!-- สถานะกำลังโหลด -->
     <div id="loading" class="hidden text-center py-20">
       <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
       <p id="loadingText" class="text-slate-300 font-medium">กำลังดึงข้อมูลรูปภาพ...</p>
       <p class="text-slate-500 text-xs mt-1">หากอัลบั้มมีรูปจำนวนมาก อาจใช้เวลาสักครู่</p>
     </div>
 
-    <!-- ตารางแสดงรูปภาพ -->
     <div id="galleryGrid" class="justified-gallery"></div>
-
-    <!-- แถบเปลี่ยนหน้า -->
     <div id="paginationBar" class="hidden flex-wrap justify-center items-center gap-2 mt-10 py-6 select-none"></div>
 
   </div>
@@ -433,8 +442,10 @@
     let defaultFetchedTitle = '';
     let currentTitle = '';
     let currentSubtitle = '';
-    let currentCoverIndex = -1;
-    let legacyCoverId = '';
+    let coverIndices = []; // เก็บลำดับรูปหน้าปกได้สูงสุด 8 รูป (1-3 เดี่ยว / 4-5 ตั้งคู่ / 6 ตั้งซ้าย + 7-8 นอนขวา)
+    let heroSlideTimer = null;
+    let currentHeroSlide = 0;
+    let totalHeroSlides = 0;
     let isClientMode = false;
     let isMusicPlaying = false;
 
@@ -462,7 +473,7 @@
       const text = document.getElementById('bgmText');
       if (!audio || isMusicPlaying) return;
 
-      audio.volume = 0.4; // ความดัง 40% กำลังพอดี
+      audio.volume = 0.4;
       audio.play().then(() => {
         isMusicPlaying = true;
         if (icon) icon.innerText = '🔊';
@@ -487,7 +498,6 @@
       }
     }
 
-    // ดักการแตะหน้าจอครั้งแรกเพื่อให้เพลงเริ่มเล่นทันที
     document.addEventListener('click', function firstInteractionPlay() {
       playBgmInternal();
     }, { once: true });
@@ -594,8 +604,11 @@
         const coverParam = urlParams.get('c') || urlParams.get('cover') || '';
 
         if (coverParam !== '') {
-          if (/^\d+$/.test(coverParam)) currentCoverIndex = parseInt(coverParam, 10);
-          else legacyCoverId = coverParam;
+          coverIndices = coverParam
+            .split(',')
+            .map(s => parseInt(s.trim(), 10))
+            .filter(n => !isNaN(n) && n >= 0)
+            .slice(0, 8);
         }
 
         currentFolderId = folderParam;
@@ -606,7 +619,7 @@
       }
     });
 
-    // ================= ดึงไฟล์เตรียมไว้เบื้องหลังทันทีตอนแตะเลือกรูป =================
+    // ================= ดึงไฟล์เตรียมไว้เบื้องหลัง =================
     function prefetchImageForIOS(index) {
       if (!isIOSDevice() || iosFileCache.has(index)) return;
       const file = imageFiles[index];
@@ -623,7 +636,7 @@
         });
     }
 
-    // ================= โหมดเลือกภาพ & ตัวกรอง (กรอบน้ำเงิน + วงกลมน้ำเงิน + ติ๊กถูกสีขาว) =================
+    // ================= โหมดเลือกภาพ (กรอบน้ำเงิน + วงกลมน้ำเงิน + ติ๊กถูกสีขาว) =================
     function toggleSelectionMode() {
       isSelectionMode = !isSelectionMode;
       const btn = document.getElementById('toggleSelectModeBtn');
@@ -728,7 +741,7 @@
       });
     }
 
-    // ================= คิวบันทึกต่อเนื่องอัตโนมัติบน iOS (ชุดละ 15 รูป) =================
+    // ================= คิวบันทึกต่อเนื่องอัตโนมัติบน iOS =================
     async function runIOSSelectionQueue(allIndices, batchIdx = 0) {
       restoreModalNormalStyle();
       const total = allIndices.length;
@@ -831,7 +844,7 @@
       };
     }
 
-    // ================= ระบบบันทึกทั้งหมดเข้าอัลบั้ม (iOS 20 / Android 50 / PC ZIP) =================
+    // ================= ระบบบันทึกทั้งหมดเข้าอัลบั้ม =================
     function getSmartProgressKey() {
       return `smart_saved_offset_${currentFolderId || 'default'}`;
     }
@@ -1165,7 +1178,7 @@
         folderId: currentFolderId,
         title: currentTitle || defaultFetchedTitle || 'ไม่มีชื่ออัลบั้ม',
         subtitle: currentSubtitle || '',
-        coverIndex: currentCoverIndex,
+        coverIndices: [...coverIndices],
         photoCount: imageFiles.length,
         shareUrl: shareUrl,
         updatedAt: dateStr
@@ -1211,8 +1224,7 @@
       document.getElementById('albumTitleInput').value = item.title;
       document.getElementById('albumSubtitleInput').value = item.subtitle || '';
       currentFolderId = item.folderId;
-      currentCoverIndex = (typeof item.coverIndex === 'number') ? item.coverIndex : -1;
-      legacyCoverId = '';
+      coverIndices = Array.isArray(item.coverIndices) ? [...item.coverIndices] : (typeof item.coverIndex === 'number' && item.coverIndex >= 0 ? [item.coverIndex] : []);
       defaultFetchedTitle = item.title;
       updateAlbumHeaderAndLink();
       document.getElementById('shareBox').classList.remove('hidden');
@@ -1253,8 +1265,7 @@
       const match = link.match(/folders\/([a-zA-Z0-9_-]+)/);
       if (!match) return alert('ลิงก์โฟลเดอร์ Google Drive ไม่ถูกต้อง');
 
-      currentCoverIndex = -1;
-      legacyCoverId = '';
+      coverIndices = [];
       currentFolderId = match[1];
       defaultFetchedTitle = await fetchDriveFolderName(currentFolderId);
       if (!document.getElementById('albumTitleInput').value.trim()) {
@@ -1287,7 +1298,7 @@
       currentPage = 1;
       isShowAllMode = false;
       filterMode = 'all';
-      if (!preserveCover && !isClientMode) currentCoverIndex = -1;
+      if (!preserveCover && !isClientMode) coverIndices = [];
       let pageToken = null;
 
       try {
@@ -1318,7 +1329,7 @@
                 thumbUrl: f.thumbnailLink ? f.thumbnailLink.replace(/=s\d+/, '=s600') : '',
                 miniThumbUrl: f.thumbnailLink ? f.thumbnailLink.replace(/=s\d+/, '=s160') : '',
                 largeUrl: f.thumbnailLink ? f.thumbnailLink.replace(/=s\d+/, '=s2048') : '',
-                coverUrl: `https://drive.google.com/thumbnail?id=${f.id}&sz=w1920`,
+                coverUrl: `https://drive.google.com/thumbnail?id=${f.id}&sz=w1600`,
                 downloadUrl: `https://www.googleapis.com/drive/v3/files/${f.id}?alt=media&key=${API_KEY}`
               });
             });
@@ -1342,6 +1353,7 @@
       }
     }
 
+    // ================= หน้าปกสไลด์อัตโนมัติ 5 หน้า (เลือกได้สูงสุด 8 รูป) =================
     function updateAlbumHeaderAndLink() {
       if (!currentFolderId) return;
       currentTitle = document.getElementById('albumTitleInput').value.trim();
@@ -1352,7 +1364,7 @@
       const queryParts = [`f=${currentFolderId}`];
       if (currentTitle && currentTitle !== defaultFetchedTitle) queryParts.push(`t=${currentTitle.replace(/\s+/g, '+').replace(/&/g, '')}`);
       if (currentSubtitle) queryParts.push(`s=${currentSubtitle.replace(/\s+/g, '+').replace(/&/g, '')}`);
-      if (currentCoverIndex >= 0) queryParts.push(`c=${currentCoverIndex}`);
+      if (coverIndices.length > 0) queryParts.push(`c=${coverIndices.join(',')}`);
 
       document.getElementById('shareUrlInput').value = `${baseUrl}?${queryParts.join('&')}`;
       if (imageFiles.length > 0) saveOrUpdateCurrentJobHistory();
@@ -1360,7 +1372,15 @@
 
     function setAsCover(event, index) {
       event.stopPropagation();
-      currentCoverIndex = (currentCoverIndex === index) ? -1 : index;
+      const pos = coverIndices.indexOf(index);
+      if (pos >= 0) {
+        coverIndices.splice(pos, 1);
+      } else {
+        if (coverIndices.length >= 8) {
+          coverIndices.shift();
+        }
+        coverIndices.push(index);
+      }
       updateAlbumHeaderAndLink();
       updateCoverStarsUI();
     }
@@ -1368,10 +1388,11 @@
     function updateCoverStarsUI() {
       document.querySelectorAll('[id^="star-"]').forEach(starBtn => {
         const idx = parseInt(starBtn.id.replace('star-', ''), 10);
-        if (idx === currentCoverIndex) {
+        const order = coverIndices.indexOf(idx);
+        if (order >= 0) {
           starBtn.classList.remove('bg-slate-800/85', 'text-slate-200');
           starBtn.classList.add('bg-amber-500', 'text-black', 'font-bold');
-          starBtn.innerText = '⭐ ปก';
+          starBtn.innerText = `⭐ ${order + 1}`;
         } else {
           starBtn.classList.add('bg-slate-800/85', 'text-slate-200');
           starBtn.classList.remove('bg-amber-500', 'text-black', 'font-bold');
@@ -1380,18 +1401,44 @@
       });
     }
 
+    function goToHeroSlide(index) {
+      if (totalHeroSlides <= 0) return;
+      currentHeroSlide = index % totalHeroSlides;
+      document.querySelectorAll('.hero-slide').forEach((el, i) => {
+        el.classList.toggle('active', i === currentHeroSlide);
+      });
+      document.querySelectorAll('.hero-dot').forEach((dot, i) => {
+        if (i === currentHeroSlide) {
+          dot.className = 'hero-dot h-2 w-6 rounded-full bg-white transition-all cursor-pointer';
+        } else {
+          dot.className = 'hero-dot h-2 w-2 rounded-full bg-white/45 hover:bg-white/75 transition-all cursor-pointer';
+        }
+      });
+    }
+
+    function startHeroSlideTimer() {
+      if (heroSlideTimer) clearInterval(heroSlideTimer);
+      if (totalHeroSlides <= 1) return;
+      heroSlideTimer = setInterval(() => {
+        goToHeroSlide(currentHeroSlide + 1);
+      }, 4500);
+    }
+
     function renderAlbumHeader() {
       const heroBanner = document.getElementById('heroBanner');
       const simpleHeader = document.getElementById('simpleHeader');
       const topBadge = document.getElementById('heroTopBadge');
+      const slidesContainer = document.getElementById('heroSlidesContainer');
+      const dotsContainer = document.getElementById('heroSlideDots');
       if (currentTitle) document.title = currentTitle;
 
-      let coverFile = (currentCoverIndex >= 0 && imageFiles[currentCoverIndex]) ? imageFiles[currentCoverIndex] : (legacyCoverId ? imageFiles.find(f => f.id === legacyCoverId) : null);
+      const validCovers = coverIndices
+        .map(idx => ({ idx, file: imageFiles[idx] }))
+        .filter(item => item.file);
 
-      if (coverFile) {
+      if (validCovers.length > 0) {
         heroBanner.classList.remove('hidden');
         simpleHeader.classList.add('hidden');
-        document.getElementById('heroCoverImg').src = coverFile.coverUrl;
         document.getElementById('displayAlbumTitle').innerText = currentTitle;
         document.getElementById('displayAlbumSubtitle').innerText = currentSubtitle;
         document.getElementById('heroPhotoCountBadge').innerText = `📸 ${imageFiles.length} ภาพ`;
@@ -1401,6 +1448,92 @@
         } else {
           topBadge.classList.add('hidden');
         }
+
+        const slidesHtml = [];
+
+        // สไลด์ที่ 1–3: ภาพเดี่ยวเต็มจอ (รูปที่ 1, 2, 3)
+        for (let s = 0; s < 3; s++) {
+          if (validCovers[s]) {
+            const item = validCovers[s];
+            slidesHtml.push(`
+              <div class="hero-slide cursor-pointer" onclick="openLightbox(${item.idx})">
+                <img src="${item.file.coverUrl}" alt="" style="object-position: 50% 25%;" class="w-full h-full object-cover">
+              </div>
+            `);
+          }
+        }
+
+        // สไลด์ที่ 4: รูปที่ 4 และ 5 แนวตั้งคู่กันซ้าย-ขวา
+        const slide4Items = validCovers.slice(3, 5);
+        if (slide4Items.length > 0) {
+          if (slide4Items.length === 1) {
+            slidesHtml.push(`
+              <div class="hero-slide cursor-pointer" onclick="openLightbox(${slide4Items[0].idx})">
+                <img src="${slide4Items[0].file.coverUrl}" alt="" style="object-position: 50% 25%;" class="w-full h-full object-cover">
+              </div>
+            `);
+          } else {
+            slidesHtml.push(`
+              <div class="hero-slide bg-slate-950 grid grid-cols-2 gap-1 sm:gap-2 p-1 sm:p-2">
+                ${slide4Items.map(item => `
+                  <div class="relative w-full h-full overflow-hidden rounded-lg cursor-pointer" onclick="openLightbox(${item.idx})">
+                    <img src="${item.file.coverUrl}" alt="" style="object-position: 50% 25%;" class="w-full h-full object-cover">
+                  </div>
+                `).join('')}
+              </div>
+            `);
+          }
+        }
+
+        // สไลด์ที่ 5: รูปที่ 6 ตั้งซ้ายเต็มความสูง + รูปที่ 7, 8 แนวนอนซ้อนกันด้านขวา
+        const slide5Items = validCovers.slice(5, 8);
+        if (slide5Items.length > 0) {
+          if (slide5Items.length === 1) {
+            slidesHtml.push(`
+              <div class="hero-slide cursor-pointer" onclick="openLightbox(${slide5Items[0].idx})">
+                <img src="${slide5Items[0].file.coverUrl}" alt="" style="object-position: 50% 25%;" class="w-full h-full object-cover">
+              </div>
+            `);
+          } else if (slide5Items.length === 2) {
+            slidesHtml.push(`
+              <div class="hero-slide bg-slate-950 grid grid-cols-2 gap-1 sm:gap-2 p-1 sm:p-2">
+                ${slide5Items.map(item => `
+                  <div class="relative w-full h-full overflow-hidden rounded-lg cursor-pointer" onclick="openLightbox(${item.idx})">
+                    <img src="${item.file.coverUrl}" alt="" style="object-position: 50% 25%;" class="w-full h-full object-cover">
+                  </div>
+                `).join('')}
+              </div>
+            `);
+          } else {
+            slidesHtml.push(`
+              <div class="hero-slide bg-slate-950 grid grid-cols-12 grid-rows-2 gap-1 sm:gap-2 p-1 sm:p-2">
+                <div class="col-span-5 sm:col-span-5 row-span-2 relative w-full h-full overflow-hidden rounded-lg cursor-pointer" onclick="openLightbox(${slide5Items[0].idx})">
+                  <img src="${slide5Items[0].file.coverUrl}" alt="" style="object-position: 50% 25%;" class="w-full h-full object-cover">
+                </div>
+                <div class="col-span-7 sm:col-span-7 row-span-1 relative w-full h-full overflow-hidden rounded-lg cursor-pointer" onclick="openLightbox(${slide5Items[1].idx})">
+                  <img src="${slide5Items[1].file.coverUrl}" alt="" style="object-position: 50% 25%;" class="w-full h-full object-cover">
+                </div>
+                <div class="col-span-7 sm:col-span-7 row-span-1 relative w-full h-full overflow-hidden rounded-lg cursor-pointer" onclick="openLightbox(${slide5Items[2].idx})">
+                  <img src="${slide5Items[2].file.coverUrl}" alt="" style="object-position: 50% 25%;" class="w-full h-full object-cover">
+                </div>
+              </div>
+            `);
+          }
+        }
+
+        slidesContainer.innerHTML = slidesHtml.join('');
+        totalHeroSlides = slidesHtml.length;
+
+        if (totalHeroSlides > 1) {
+          dotsContainer.innerHTML = Array.from({ length: totalHeroSlides }).map((_, i) => `
+            <button onclick="goToHeroSlide(${i}); startHeroSlideTimer();" aria-label="สไลด์ที่ ${i + 1}" class="hero-dot h-2 w-2 rounded-full bg-white/45 transition-all cursor-pointer"></button>
+          `).join('');
+        } else {
+          dotsContainer.innerHTML = '';
+        }
+
+        goToHeroSlide(0);
+        startHeroSlideTimer();
       } else if (currentTitle || currentSubtitle) {
         heroBanner.classList.add('hidden');
         simpleHeader.classList.remove('hidden');
@@ -1423,19 +1556,44 @@
 
     async function shortenWithTinyUrl() {
       const input = document.getElementById('shareUrlInput');
-      if (!input.value.startsWith('http')) return alert('ใช้งานได้เมื่อเปิดผ่าน GitHub Pages ครับ');
+      const longUrl = input.value;
+      if (!longUrl.startsWith('http')) {
+        return alert('ปุ่มย่อสั้นพิเศษใช้งานได้เมื่อเปิดผ่าน GitHub Pages ครับ');
+      }
+
       const btn = document.getElementById('shortBtn');
       const oldText = btn.innerText;
       btn.innerText = 'กำลังย่อ...';
       btn.disabled = true;
+
       try {
-        const res = await fetch(`https://tinyurl.com/api-create.php?url=${encodeURIComponent(input.value)}`);
-        if (!res.ok) throw new Error();
-        input.value = await res.text();
-        saveOrUpdateCurrentJobHistory();
-        copyShareLink();
+        const encoded = encodeURIComponent(longUrl);
+        const res = await fetch(`https://is.gd/create.php?format=json&url=${encoded}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.shorturl) {
+            input.value = data.shorturl;
+            saveOrUpdateCurrentJobHistory();
+            copyShareLink();
+            return;
+          }
+        }
+        throw new Error('is.gd failed');
       } catch {
-        alert('ไม่สามารถเชื่อมต่อบริการย่อลิงก์ได้ในขณะนี้');
+        try {
+          const encoded = encodeURIComponent(longUrl);
+          const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent('https://tinyurl.com/api-create.php?url=' + encoded)}`;
+          const res2 = await fetch(proxyUrl);
+          if (!res2.ok) throw new Error();
+          const shortUrl = (await res2.text()).trim();
+          if (!shortUrl.startsWith('http')) throw new Error();
+
+          input.value = shortUrl;
+          saveOrUpdateCurrentJobHistory();
+          copyShareLink();
+        } catch {
+          alert('ไม่สามารถเชื่อมต่อบริการย่อลิงก์ได้ในขณะนี้ สามารถคัดลอกลิงก์ไปย่อที่เว็บ tinyurl.com หรือ is.gd ด้วยตัวเองแทนได้ครับ');
+        }
       } finally {
         btn.innerText = oldText;
         btn.disabled = false;
@@ -1488,7 +1646,7 @@
         const isSelected = selectedIndices.has(index);
 
         const coverBtnHtml = !isClientMode ? `
-          <button id="star-${index}" onclick="setAsCover(event, ${index})" title="ตั้งเป็นภาพหน้าปก"
+          <button id="star-${index}" onclick="setAsCover(event, ${index})" title="เลือกเป็นภาพหน้าปก (สูงสุด 8 รูป)"
             class="absolute top-2 left-2 bg-slate-800/85 hover:bg-amber-500 hover:text-black text-slate-200 px-2 h-8 rounded-lg flex items-center justify-center text-xs transition z-10 cursor-pointer border border-white/10">
             ☆
           </button>
