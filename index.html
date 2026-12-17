@@ -418,7 +418,7 @@
 
   <script>
     // ⚠️ นำ API Key จากโปรเจกต์ Gallery Web 2 มาใส่ตรงนี้
-    const API_KEY = 'AIzaSyDWENg9qlnJgVUuR43C4c-sXX-oKonNAdo'; 
+    const API_KEY = 'ใส่_API_KEY_จากโปรเจกต์_Gallery_Web_2_ตรงนี้'; 
     const ITEMS_PER_PAGE = 300;
     const IOS_BATCH_SIZE = 20;
     const IOS_QUEUE_SIZE = 15;
@@ -516,8 +516,17 @@
     }
 
     function showInAppModalIfNeeded() {
-      // ปล่อยให้กดใช้งานและเปิดเมนูแชร์ใน Messenger / LINE ได้เลย
-      return false;
+      // iOS ปล่อยให้ใช้งานและเปิดเมนูแชร์ใน Messenger / LINE ได้เลย
+      if (!isInAppBrowser() || allowInAppBypass) return false;
+      if (isIOSDevice()) return false;
+
+      // Android ใน LINE / Messenger จะบล็อกการดาวน์โหลดไฟล์ จึงเตือนให้เปิดใน Chrome
+      const browserName = document.getElementById('inAppBrowserName');
+      const menuLabel = document.getElementById('inAppMenuLabelText');
+      browserName.innerText = 'Chrome';
+      menuLabel.innerText = 'เปิดในเบราว์เซอร์';
+      document.getElementById('inAppModal').classList.remove('hidden');
+      return true;
     }
 
     function handleInAppExternalOpen(btn) {
