@@ -82,7 +82,7 @@
         <div class="flex items-center justify-between bg-white px-3 py-2 rounded-xl shadow-sm border border-slate-200">
           <div class="flex items-center gap-2 text-xs text-slate-500 truncate">
             <span>✕</span>
-            <span class="truncate font-medium text-slate-700">pattanamark-debug.github.io</span>
+            <span class="truncate font-medium text-slate-700">แกลลอรี่รูปภาพ</span>
           </div>
           <div class="relative flex items-center justify-center">
             <span class="absolute inline-flex h-8 w-8 rounded-full border-2 border-red-500 animate-ping opacity-75"></span>
@@ -176,7 +176,7 @@
   <div id="actionBar" class="hidden sticky top-0 z-30 w-full bg-slate-950/95 backdrop-blur-md border-b border-slate-800/90 shadow-xl">
     <div class="max-w-[1400px] mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-col gap-2.5">
       
-      <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
         <div class="inline-flex items-center bg-slate-900 border border-slate-800 rounded-full p-1">
           <button onclick="setFilterMode('all')" id="filterAllBtn"
             class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-white text-slate-950 transition cursor-pointer flex items-center gap-1.5">
@@ -190,6 +190,10 @@
             <span id="filterSelectedBadge" class="bg-blue-600/30 text-blue-300 px-2 py-0.5 rounded-full text-[11px] font-bold">0</span>
           </button>
         </div>
+
+        <button id="clearDownloadedBtn" onclick="clearDownloadedHistory()" class="hidden text-[11px] sm:text-xs text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-full transition cursor-pointer">
+          ✓ โหลดแล้ว <span id="downloadedCountBadge">0</span> • ล้าง
+        </button>
       </div>
 
       <div class="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2">
@@ -318,7 +322,7 @@
     </div>
   </div>
 
-  <!-- ป๊อปอัปบันทึกทั้งหมดเข้าอัลบั้ม / แจ้งเตือนบันทึกเสร็จ -->
+  <!-- ป๊อปอัปบันทึกทั้งหมดเข้าอัลบั้ม / บันทึกรูปที่เลือก / แจ้งเตือนบันทึกเสร็จ -->
   <div id="smartSaveModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl relative">
       
@@ -395,7 +399,10 @@
       <div id="lbFilmstrip" class="flex items-center justify-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar max-w-full py-1 px-2">
       </div>
 
-      <p id="lbFilename" class="text-xs sm:text-sm text-slate-200 font-semibold truncate max-w-[85vw]"></p>
+      <div class="flex items-center justify-center gap-2 max-w-[90vw]">
+        <p id="lbFilename" class="text-xs sm:text-sm text-slate-200 font-semibold truncate"></p>
+        <span id="lbDownloadedBadge" class="hidden shrink-0 bg-emerald-600/90 text-white text-[10px] sm:text-xs font-semibold px-2 py-0.5 rounded-full">✓ โหลดแล้ว</span>
+      </div>
 
       <div class="flex items-center justify-center gap-2.5 w-full max-w-md px-2">
         <button id="lbSelectBtn" onclick="toggleCurrentLightboxSelectBtn()"
@@ -415,7 +422,7 @@
   <script>
     // ⚠️ นำ API Key จากโปรเจกต์ Gallery Web 2 มาใส่ตรงนี้
     const API_KEY = 'AIzaSyDWENg9qlnJgVUuR43C4c-sXX-oKonNAdo'; 
-    const ITEMS_PER_PAGE = 300;
+    const ITEMS_PER_PAGE = 150;
     const IOS_BATCH_SIZE = 20;
     const IOS_QUEUE_SIZE = 15;
     const ANDROID_BATCH_SIZE = 50;
@@ -424,6 +431,7 @@
 
     let imageFiles = [];
     let selectedIndices = new Set();
+    let downloadedIndices = new Set();
     let currentPage = 1;
     let isShowAllMode = false;
     let layoutMode = 'justified';
@@ -464,6 +472,55 @@
       const isIPadOSDesktopMode = (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
                                   (/Macintosh/i.test(ua) && 'ontouchend' in document);
       return isStandardIOS || isIPadOSDesktopMode;
+    }
+
+    // ================= ระบบจำสถานะ "✓ โหลดแล้ว" (localStorage) =================
+    function getDownloadedStorageKey() {
+      return `gallery_downloaded_${currentFolderId || 'default'}`;
+    }
+
+    function loadDownloadedHistory() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(getDownloadedStorageKey()) || '[]');
+        downloadedIndices = new Set(Array.isArray(saved) ? saved : []);
+      } catch {
+        downloadedIndices = new Set();
+      }
+      updateDownloadedBadgesUI();
+    }
+
+    function markAsDownloaded(indices) {
+      const list = Array.isArray(indices) ? indices : [indices];
+      list.forEach(idx => downloadedIndices.add(idx));
+      localStorage.setItem(getDownloadedStorageKey(), JSON.stringify(Array.from(downloadedIndices)));
+      updateDownloadedBadgesUI();
+    }
+
+    function clearDownloadedHistory() {
+      if (!confirm('ต้องการล้างสถานะ "✓ โหลดแล้ว" ทั้งหมดในเครื่องนี้ใช่หรือไม่?')) return;
+      downloadedIndices.clear();
+      localStorage.removeItem(getDownloadedStorageKey());
+      updateDownloadedBadgesUI();
+    }
+
+    function updateDownloadedBadgesUI() {
+      const count = downloadedIndices.size;
+      const clearBtn = document.getElementById('clearDownloadedBtn');
+      const countBadge = document.getElementById('downloadedCountBadge');
+      if (clearBtn && countBadge) {
+        countBadge.innerText = count;
+        clearBtn.classList.toggle('hidden', count === 0);
+      }
+
+      document.querySelectorAll('[id^="dl-badge-"]').forEach(el => {
+        const idx = parseInt(el.id.replace('dl-badge-', ''), 10);
+        el.classList.toggle('hidden', !downloadedIndices.has(idx));
+      });
+
+      const lbBadge = document.getElementById('lbDownloadedBadge');
+      if (lbBadge) {
+        lbBadge.classList.toggle('hidden', !downloadedIndices.has(currentLightboxIndex));
+      }
     }
 
     // ================= ระบบเพลงประกอบ bgm.mp3 =================
@@ -621,7 +678,7 @@
       return;
     }
 
-    // ================= โหมดเลือกภาพ (กรอบน้ำเงิน + วงกลมน้ำเงิน + ติ๊กถูกสีขาว) =================
+    // ================= โหมดเลือกภาพ =================
     function toggleSelectionMode() {
       isSelectionMode = !isSelectionMode;
       const btn = document.getElementById('toggleSelectModeBtn');
@@ -816,6 +873,8 @@
           if (batchIdx + 1 < totalBatches) {
             runIOSSelectionQueue(allIndices, batchIdx + 1);
           } else {
+            markAsDownloaded(allIndices);
+            clearAllSelection();
             showSaveSuccessModal(
               total,
               'SAVED TO PHOTOS • บันทึกสำเร็จครบทุกใบ',
@@ -1279,6 +1338,7 @@
 
       imageFiles = [];
       selectedIndices.clear();
+      loadDownloadedHistory();
       iosFileCache.clear();
       currentPage = 1;
       isShowAllMode = false;
@@ -1630,6 +1690,7 @@
         const index = filteredIndices[k];
         const file = imageFiles[index];
         const isSelected = selectedIndices.has(index);
+        const isDownloaded = downloadedIndices.has(index);
 
         const coverBtnHtml = !isClientMode ? `
           <button id="star-${index}" onclick="setAsCover(event, ${index})" title="เลือกเป็นภาพหน้าปก (สูงสุด 8 รูป)"
@@ -1654,6 +1715,13 @@
           </button>
         ` : '';
 
+        const downloadedBadgeHtml = `
+          <span id="dl-badge-${index}"
+            class="${isDownloaded ? '' : 'hidden'} absolute bottom-2 left-2 bg-emerald-600/90 backdrop-blur-sm text-white text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full z-10 pointer-events-none shadow border border-white/15">
+            ✓ โหลดแล้ว
+          </span>
+        `;
+
         const card = document.createElement('div');
         card.setAttribute('data-img-index', index);
         card.onclick = () => handleCardClick(index);
@@ -1676,6 +1744,7 @@
           ${coverBtnHtml}
           ${selectBadgeHtml}
           ${dlBtnHtml}
+          ${downloadedBadgeHtml}
         `;
         fragment.appendChild(card);
       }
@@ -1785,6 +1854,7 @@
       });
 
       document.getElementById('lbFilename').innerText = file.name;
+      updateDownloadedBadgesUI();
       document.getElementById('lbCounter').innerText = `${currentLightboxIndex + 1} / ${imageFiles.length}`;
       updateLightboxSelectButtonUI();
       renderLightboxFilmstrip();
@@ -1910,6 +1980,7 @@
       if (isIOSDevice() && preparedLightboxIOSFile) {
         try {
           await navigator.share({ files: [preparedLightboxIOSFile], title: preparedLightboxIOSFile.name });
+          markAsDownloaded(currentLightboxIndex);
           resetLightboxDownloadButton();
         } catch {}
         return;
@@ -1924,6 +1995,7 @@
           if (navigator.canShare({ files: [obj] })) {
             try {
               await navigator.share({ files: [obj], title: file.name });
+              markAsDownloaded(currentLightboxIndex);
               resetLightboxDownloadButton();
               return;
             } catch {
@@ -1936,6 +2008,7 @@
           }
         }
         saveAs(blob, file.name);
+        markAsDownloaded(currentLightboxIndex);
         resetLightboxDownloadButton();
       } catch {
         window.open(`https://drive.google.com/uc?export=download&id=${file.id}`, '_blank');
@@ -1959,6 +2032,7 @@
           if (navigator.canShare({ files: [obj] })) {
             try {
               await navigator.share({ files: [obj], title: file.name });
+              markAsDownloaded(index);
               return;
             } catch {
               openLightbox(index);
@@ -1973,6 +2047,7 @@
           }
         }
         saveAs(blob, file.name);
+        markAsDownloaded(index);
       } catch {
         window.open(`https://drive.google.com/uc?export=download&id=${file.id}`, '_blank');
       } finally {
@@ -1984,34 +2059,93 @@
     async function downloadIndividualFiles() {
       if (selectedIndices.size === 0) return;
       if (showInAppModalIfNeeded()) return;
+      if (isSmartSaving) return;
 
       const sortedSelection = Array.from(selectedIndices).sort((a, b) => a - b);
 
+      // ฝั่ง iOS ใช้ระบบคิวแชร์เข้า Photos เหมือนเดิม
       if (isIOSDevice() && navigator.canShare) {
         await runIOSSelectionQueue(sortedSelection, 0);
         return;
       }
 
-      const btn = document.getElementById('downloadSingleBtn');
+      // ฝั่ง Android และคอมพิวเตอร์: เปิดป๊อปอัปแสดงสถานะพร้อมหลอดโหลดเหมือน iOS
+      restoreModalNormalStyle();
       const total = sortedSelection.length;
-      btn.disabled = true;
-      let completed = 0, successCount = 0;
+
+      const modal = document.getElementById('smartSaveModal');
+      const tag = document.getElementById('smartModalTag');
+      const title = document.getElementById('smartModalTitle');
+      const desc = document.getElementById('smartModalDesc');
+      const bar = document.getElementById('smartProgressBar');
+      const status = document.getElementById('smartStatusText');
+      const hintBox = document.getElementById('smartDeviceHintBox');
+      const actionBtn = document.getElementById('smartActionBtn');
+      const overall = document.getElementById('smartOverallProgress');
+      const resetBtn = document.getElementById('smartResetBtn');
+
+      resetBtn.classList.add('hidden');
+      tag.innerText = isAndroidDevice() ? 'DIRECT DOWNLOAD • ANDROID' : 'DIRECT DOWNLOAD';
+      title.innerText = `กำลังบันทึกรูปที่เลือก (${total} รูป)`;
+      desc.innerText = isAndroidDevice()
+        ? 'กำลังส่งรูปภาพเข้าอัลบั้ม Download โดยตรงแบบไม่บีบอัด (กดปุ่ม ✕ มุมขวาบนเพื่อยกเลิกได้)'
+        : 'กำลังดาวน์โหลดรูปภาพที่เลือกลงโฟลเดอร์ Downloads ของเครื่อง';
+      bar.style.width = '0%';
+      status.innerText = `กำลังบันทึก 0 / ${total} รูป (0%)`;
+      overall.innerText = `จำนวนที่เลือก: ${total} รูป`;
+      actionBtn.classList.add('hidden');
+
+      if (isAndroidDevice()) {
+        hintBox.innerHTML = `
+          <div class="flex items-start gap-2.5">
+            <span class="bg-blue-600 text-white font-bold w-5 h-5 rounded-full flex items-center justify-center text-xs shrink-0 mt-0.5">1</span>
+            <p>หาก Chrome เด้งถามให้ดาวน์โหลดหลายไฟล์ ให้แตะ <b>"อนุญาต (Allow)"</b></p>
+          </div>
+          <div class="flex items-start gap-2.5">
+            <span class="bg-blue-600 text-white font-bold w-5 h-5 rounded-full flex items-center justify-center text-xs shrink-0 mt-0.5">2</span>
+            <p>รูปทั้งหมดจะถูกเก็บไว้ในแอป <b>แกลลอรี่</b> → อัลบั้ม <b>Download</b></p>
+          </div>
+        `;
+        hintBox.classList.remove('hidden');
+      } else {
+        hintBox.classList.add('hidden');
+      }
+
+      modal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+
+      isSmartSaving = true;
+      cancelSmartSaveFlag = false;
+      let completed = 0;
+      let successCount = 0;
 
       for (const index of sortedSelection) {
+        if (cancelSmartSaveFlag) {
+          isSmartSaving = false;
+          return;
+        }
+
         const file = imageFiles[index];
-        btn.innerText = `กำลังเซฟ (${++completed}/${total})...`;
+        completed++;
+        const pct = Math.round((completed / total) * 100);
+        bar.style.width = `${pct}%`;
+        status.innerText = `กำลังบันทึก ${completed} / ${total} รูป (${pct}%) — ${file.name}`;
+
         try {
           const blob = await fetchFileBlob(file);
           saveAs(blob, file.name);
           successCount++;
           await new Promise(r => setTimeout(r, 750));
-        } catch {}
+        } catch (err) {
+          console.error('โหลดไฟล์ไม่สำเร็จ:', file.name, err);
+        }
       }
 
-      btn.disabled = false;
-      btn.innerText = `📲 บันทึกเข้าอัลบั้ม (${selectedIndices.size} รูป)`;
+      isSmartSaving = false;
 
       if (successCount > 0) {
+        markAsDownloaded(sortedSelection);
+        clearAllSelection();
         showSaveSuccessModal(
           successCount,
           'SAVED TO DOWNLOAD • บันทึกสำเร็จครบทุกใบ',
@@ -2020,7 +2154,10 @@
             : 'ดาวน์โหลดรูปภาพลงโฟลเดอร์ Downloads ของคอมพิวเตอร์เรียบร้อยแล้วครับ'
         );
       } else {
-        alert('ไม่สามารถดึงไฟล์จาก Google Drive ได้ในขณะนี้ กรุณาลองใหม่อีกครั้งครับ');
+        status.innerText = '❌ ไม่สามารถดึงไฟล์จาก Google Drive ได้ในขณะนี้ กรุณาลองใหม่อีกครั้งครับ';
+        actionBtn.innerText = 'ปิดหน้าต่าง';
+        actionBtn.classList.remove('hidden');
+        actionBtn.onclick = closeSmartSaveModal;
       }
     }
 
@@ -2049,6 +2186,8 @@
         btn.innerText = 'แพ็ก ZIP...';
         const zipName = `${currentTitle || 'photos'}_selected.zip`;
         saveAs(await zip.generateAsync({ type: 'blob' }), zipName);
+        markAsDownloaded(sortedSelection);
+        clearAllSelection();
         showSaveSuccessModal(
           successCount,
           'DOWNLOAD COMPLETE • .ZIP',
