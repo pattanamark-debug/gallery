@@ -174,25 +174,36 @@
 
   <!-- แถบเครื่องมือติดด้านบนตลอดเวลาเมื่อเลื่อนดูรูป -->
   <div id="actionBar" class="hidden sticky top-0 z-30 w-full bg-slate-950/95 backdrop-blur-md border-b border-slate-800/90 shadow-xl">
-    <div class="max-w-[1400px] mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-col gap-2.5">
+    <div class="max-w-[1400px] mx-auto px-2 sm:px-6 py-2.5 sm:py-3 flex flex-col gap-2.5">
       
-      <div class="flex items-center justify-between gap-2 flex-wrap">
-        <div class="inline-flex items-center bg-slate-900 border border-slate-800 rounded-full p-1">
+      <!-- แถวแท็บกรอง 3 แท็บ + ปุ่มล้างประวัติดาวน์โหลด (เรียงแถวเดียวกันบนมือถือ) -->
+      <div class="flex items-center justify-between gap-1.5 flex-nowrap overflow-x-auto no-scrollbar">
+        <div class="inline-flex items-center bg-slate-900 border border-slate-800 rounded-full p-0.5 sm:p-1 shrink-0">
           <button onclick="setFilterMode('all')" id="filterAllBtn"
-            class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-white text-slate-950 transition cursor-pointer flex items-center gap-1.5">
+            class="px-2 sm:px-3.5 py-1.5 rounded-full text-[10px] sm:text-sm font-semibold bg-white text-slate-950 transition cursor-pointer flex items-center gap-1 whitespace-nowrap">
             <span>⊞</span>
             <span>ทั้งหมด</span>
           </button>
           <button onclick="setFilterMode('selected')" id="filterSelectedBtn"
-            class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition cursor-pointer flex items-center gap-1.5">
+            class="px-2 sm:px-3.5 py-1.5 rounded-full text-[10px] sm:text-sm font-semibold text-slate-300 hover:text-white transition cursor-pointer flex items-center gap-1 whitespace-nowrap">
             <span>✓</span>
             <span>ที่เลือกไว้</span>
-            <span id="filterSelectedBadge" class="bg-blue-600/30 text-blue-300 px-2 py-0.5 rounded-full text-[11px] font-bold">0</span>
+            <span id="filterSelectedBadge" class="bg-blue-600/30 text-blue-300 px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[11px] font-bold">0</span>
+            <span>รูป</span>
+          </button>
+          <button onclick="setFilterMode('downloaded')" id="filterDownloadedBtn"
+            class="px-2 sm:px-3.5 py-1.5 rounded-full text-[10px] sm:text-sm font-semibold text-slate-300 hover:text-white transition cursor-pointer flex items-center gap-1 whitespace-nowrap">
+            <span>✓</span>
+            <span>โหลดแล้ว</span>
+            <span id="downloadedCountBadge" class="bg-emerald-600/30 text-emerald-300 px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[11px] font-bold">0</span>
+            <span>รูป</span>
           </button>
         </div>
 
-        <button id="clearDownloadedBtn" onclick="clearDownloadedHistory()" class="hidden text-[11px] sm:text-xs text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-full transition cursor-pointer">
-          ✓ โหลดแล้ว <span id="downloadedCountBadge">0</span> • ล้าง
+        <button id="clearDownloadedBtn" onclick="clearDownloadedHistory()"
+          class="hidden shrink-0 text-[10px] sm:text-xs text-rose-300 hover:text-rose-200 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 px-2 sm:px-3 py-1.5 rounded-full transition cursor-pointer flex items-center gap-1 whitespace-nowrap">
+          <span>🗑️</span>
+          <span>ล้างประวัติดาวน์โหลด</span>
         </button>
       </div>
 
@@ -330,7 +341,7 @@
         <div>
           <span id="smartModalTag" class="text-[11px] font-bold text-sky-400 tracking-wider uppercase">SAVE TO PHOTOS</span>
           <h3 id="smartModalTitle" class="text-lg sm:text-xl font-bold text-white mt-0.5">
-            บันทึกรูปชุดที่ 1
+            กำลังเตรียมการบันทึก
           </h3>
         </div>
         <button onclick="closeSmartSaveModal()" id="closeSmartModalBtn" class="bg-rose-600 hover:bg-rose-500 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm cursor-pointer shrink-0">
@@ -346,7 +357,7 @@
         <div id="smartProgressBar" class="bg-blue-500 h-full transition-all duration-200" style="width: 0%"></div>
       </div>
       <p id="smartStatusText" class="text-xs text-slate-400 mb-4 font-medium">
-        กำลังเตรียม 0 / 20 รูป...
+        กำลังเตรียมไฟล์ 0 / 15 รูป (0%)
       </p>
 
       <div id="smartDeviceHintBox" class="hidden bg-slate-950/90 border border-slate-800 rounded-2xl p-3.5 mb-4 space-y-2 text-xs text-slate-200">
@@ -361,9 +372,9 @@
           หากกดแล้วไม่เด้งให้บันทึก แตะ <span class="text-slate-200 font-semibold">•••</span> มุมขวาบน → เปิดใน <span class="text-slate-200 font-semibold">Safari / Chrome</span>
         </p>
 
-        <div id="smartFooterInfo" class="flex items-center justify-between pt-2 text-[11px] text-slate-400">
+        <div id="smartFooterInfo" class="flex items-center justify-between gap-2 pt-2 text-[11px] text-slate-300">
           <span id="smartOverallProgress">ความคืบหน้าอัลบั้ม: 0 / 0 รูป</span>
-          <button id="smartResetBtn" onclick="resetSmartBatchProgress()" class="text-rose-400 hover:text-rose-300 underline cursor-pointer">
+          <button id="smartResetBtn" onclick="resetSmartBatchProgress()" class="text-rose-400 hover:text-rose-300 underline cursor-pointer shrink-0">
             เริ่มนับจากรูปที่ 1 ใหม่
           </button>
         </div>
@@ -474,6 +485,25 @@
       return isStandardIOS || isIPadOSDesktopMode;
     }
 
+    // ================= ระบบจำรูปที่เลือกค้างไว้ (localStorage) =================
+    function getSelectedStorageKey() {
+      return `gallery_selected_${currentFolderId || 'default'}`;
+    }
+
+    function saveSelectedHistory() {
+      localStorage.setItem(getSelectedStorageKey(), JSON.stringify(Array.from(selectedIndices)));
+    }
+
+    function loadSelectedHistory() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(getSelectedStorageKey()) || '[]');
+        selectedIndices = new Set(Array.isArray(saved) ? saved : []);
+      } catch {
+        selectedIndices = new Set();
+      }
+      updateSelectionUI();
+    }
+
     // ================= ระบบจำสถานะ "✓ โหลดแล้ว" (localStorage) =================
     function getDownloadedStorageKey() {
       return `gallery_downloaded_${currentFolderId || 'default'}`;
@@ -501,16 +531,15 @@
       downloadedIndices.clear();
       localStorage.removeItem(getDownloadedStorageKey());
       updateDownloadedBadgesUI();
+      if (filterMode === 'downloaded') setFilterMode('all');
     }
 
     function updateDownloadedBadgesUI() {
       const count = downloadedIndices.size;
       const clearBtn = document.getElementById('clearDownloadedBtn');
       const countBadge = document.getElementById('downloadedCountBadge');
-      if (clearBtn && countBadge) {
-        countBadge.innerText = count;
-        clearBtn.classList.toggle('hidden', count === 0);
-      }
+      if (countBadge) countBadge.innerText = count;
+      if (clearBtn) clearBtn.classList.toggle('hidden', count === 0);
 
       document.querySelectorAll('[id^="dl-badge-"]').forEach(el => {
         const idx = parseInt(el.id.replace('dl-badge-', ''), 10);
@@ -569,11 +598,9 @@
     }
 
     function showInAppModalIfNeeded() {
-      // iOS ปล่อยให้ใช้งานและเปิดเมนูแชร์ใน Messenger / LINE ได้เลย
       if (!isInAppBrowser() || allowInAppBypass) return false;
       if (isIOSDevice()) return false;
 
-      // Android ใน LINE / Messenger จะบล็อกการดาวน์โหลดไฟล์ จึงเตือนให้เปิดใน Chrome
       const browserName = document.getElementById('inAppBrowserName');
       const menuLabel = document.getElementById('inAppMenuLabelText');
       browserName.innerText = 'Chrome';
@@ -673,7 +700,6 @@
       }
     });
 
-    // ================= ปิดการดึงล่วงหน้า เพื่อลดโอกาสติดลิมิต Google Drive API =================
     function prefetchImageForIOS(index) {
       return;
     }
@@ -703,17 +729,18 @@
       filterMode = mode;
       const allBtn = document.getElementById('filterAllBtn');
       const selBtn = document.getElementById('filterSelectedBtn');
+      const dlBtn = document.getElementById('filterDownloadedBtn');
 
-      if (mode === 'all') {
-        allBtn.classList.add('bg-white', 'text-slate-950');
-        allBtn.classList.remove('text-slate-300');
-        selBtn.classList.remove('bg-white', 'text-slate-950');
-        selBtn.classList.add('text-slate-300');
-      } else {
-        selBtn.classList.add('bg-white', 'text-slate-950');
-        selBtn.classList.remove('text-slate-300');
-        allBtn.classList.remove('bg-white', 'text-slate-950');
-        allBtn.classList.add('text-slate-300');
+      [allBtn, selBtn, dlBtn].forEach(b => {
+        if (!b) return;
+        b.classList.remove('bg-white', 'text-slate-950');
+        b.classList.add('text-slate-300');
+      });
+
+      const activeBtn = mode === 'selected' ? selBtn : (mode === 'downloaded' ? dlBtn : allBtn);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-white', 'text-slate-950');
+        activeBtn.classList.remove('text-slate-300');
       }
       renderCurrentPage();
     }
@@ -730,6 +757,7 @@
       } else {
         selectedIndices.add(index);
       }
+      saveSelectedHistory();
 
       if (filterMode === 'selected') renderCurrentPage();
       else updateSelectionUI();
@@ -737,6 +765,7 @@
 
     function clearAllSelection() {
       selectedIndices.clear();
+      localStorage.removeItem(getSelectedStorageKey());
       iosFileCache.clear();
       if (filterMode === 'selected') setFilterMode('all');
       else updateSelectionUI();
@@ -789,6 +818,7 @@
       const totalBatches = Math.ceil(total / IOS_QUEUE_SIZE);
       const start = batchIdx * IOS_QUEUE_SIZE;
       const end = Math.min(start + IOS_QUEUE_SIZE, total);
+      const remaining = total - end;
       const currentBatchIndices = allIndices.slice(start, end);
 
       const modal = document.getElementById('smartSaveModal');
@@ -803,12 +833,16 @@
       const resetBtn = document.getElementById('smartResetBtn');
 
       resetBtn.classList.add('hidden');
-      tag.innerText = `SAVE TO PHOTOS • ชุดที่ ${batchIdx + 1} จาก ${totalBatches}`;
-      title.innerText = `บันทึกรูปชุดที่ ${batchIdx + 1}/${totalBatches} (รูปที่ ${start + 1}–${end})`;
-      desc.innerText = `จากทั้งหมด ${total} รูป • บันทึกความละเอียดต้นฉบับลงอัลบั้มไอโฟน/ไอแพดโดยตรง ไม่ต้องแตกไฟล์ .ZIP`;
+      tag.innerText = totalBatches > 1
+        ? `SAVE TO PHOTOS • รอบที่ ${batchIdx + 1} / ${totalBatches}`
+        : 'SAVE TO PHOTOS';
+      title.innerText = `กำลังเตรียมการบันทึก ${currentBatchIndices.length} รูป`;
+      desc.innerText = `หมายเหตุ: iPhone/iPad บันทึกได้ครั้งละไม่เกิน ${IOS_QUEUE_SIZE} รูป`;
       bar.style.width = '0%';
-      status.innerText = `กำลังเตรียม ${currentBatchIndices.length} รูป...`;
-      overall.innerText = `ความคืบหน้า: ชุดที่ ${batchIdx + 1} / ${totalBatches}`;
+      status.innerText = `กำลังเตรียมไฟล์ 0 / ${currentBatchIndices.length} รูป (0%)`;
+      overall.innerText = remaining > 0
+        ? `บันทึกชุดนี้เสร็จแล้ว รอกดบันทึกอีก ${remaining} รูปที่ปุ่มสีน้ำเงินด้านล่างต่อ`
+        : (totalBatches > 1 ? `รอบสุดท้ายแล้ว (ครบทั้ง ${total} รูปที่เลือก)` : `รวมทั้งหมด ${total} รูปที่เลือก`);
       actionBtn.classList.add('hidden');
       hintBox.classList.add('hidden');
 
@@ -827,7 +861,7 @@
           batchFiles.push(cached);
           status.innerText = `พร้อมแล้ว ${batchFiles.length} / ${currentBatchIndices.length} รูป`;
         } else {
-          status.innerText = `กำลังเตรียม ${i + 1} / ${currentBatchIndices.length} รูป (${pct}%) — ${file.name}`;
+          status.innerText = `กำลังเตรียมไฟล์ ${i + 1} / ${currentBatchIndices.length} รูป (${pct}%) — ${file.name}`;
           try {
             const blob = await fetchFileBlob(file);
             const obj = new File([blob], file.name, { type: blob.type || 'image/jpeg' });
@@ -848,7 +882,7 @@
         return;
       }
 
-      status.innerText = `✓ เตรียมครบ ${batchFiles.length} รูป พร้อมบันทึกเข้าแอปรูปภาพทันที!`;
+      status.innerText = `✓ เตรียมไฟล์ครบ ${batchFiles.length} รูป พร้อมบันทึกเข้าแอปรูปภาพทันที!`;
       hintBox.innerHTML = `
         <div class="flex items-start gap-2.5">
           <span class="bg-blue-600 text-white font-bold w-5 h-5 rounded-full flex items-center justify-center text-xs shrink-0 mt-0.5">1</span>
@@ -861,7 +895,9 @@
       `;
       hintBox.classList.remove('hidden');
 
-      actionBtn.innerText = `📲 แตะเพื่อบันทึกชุดที่ ${batchIdx + 1}/${totalBatches} (${batchFiles.length} รูป)`;
+      actionBtn.innerText = remaining > 0
+        ? `📲 แตะเพื่อบันทึก ${batchFiles.length} รูปนี้ (เหลืออีก ${remaining} รูป)`
+        : `📲 แตะเพื่อบันทึก ${batchFiles.length} รูปสุดท้าย`;
       actionBtn.classList.remove('hidden');
       actionBtn.onclick = async () => {
         try {
@@ -990,7 +1026,7 @@
       title.innerText = `บันทึกรูปชุดที่ ${batchNum}/${totalBatches} (รูปที่ ${startIdx + 1}–${endIdx})`;
       desc.innerText = `จากทั้งหมด ${total} รูป • บันทึกความละเอียดสูงลงอัลบั้มไอโฟน/ไอแพดโดยตรง ไม่ต้องแตกไฟล์ .ZIP`;
       bar.style.width = '0%';
-      status.innerText = `กำลังเตรียม 0 / ${count} รูป...`;
+      status.innerText = `กำลังเตรียมไฟล์ 0 / ${count} รูป...`;
       overall.innerText = `ความคืบหน้าอัลบั้ม: ${startIdx} / ${total} รูป`;
       actionBtn.classList.add('hidden');
       hintBox.classList.add('hidden');
@@ -1012,7 +1048,7 @@
         completed++;
         const pct = Math.round((completed / count) * 100);
         bar.style.width = `${pct}%`;
-        status.innerText = `กำลังเตรียม ${completed} / ${count} รูป (${pct}%) — ${file.name}`;
+        status.innerText = `กำลังเตรียมไฟล์ ${completed} / ${count} รูป (${pct}%) — ${file.name}`;
 
         try {
           const blob = await fetchFileBlob(file);
@@ -1030,7 +1066,7 @@
         return;
       }
 
-      status.innerText = `✓ เตรียมครบ ${preparedSmartIOSFiles.length} รูป พร้อมบันทึกลงอัลบั้มรูปภาพทันที!`;
+      status.innerText = `✓ เตรียมไฟล์ครบ ${preparedSmartIOSFiles.length} รูป พร้อมบันทึกลงอัลบั้มรูปภาพทันที!`;
       hintBox.innerHTML = `
         <div class="flex items-start gap-2.5">
           <span class="bg-blue-600 text-white font-bold w-5 h-5 rounded-full flex items-center justify-center text-xs shrink-0 mt-0.5">1</span>
@@ -1337,7 +1373,7 @@
       document.getElementById('paginationBar').classList.add('hidden');
 
       imageFiles = [];
-      selectedIndices.clear();
+      loadSelectedHistory();
       loadDownloadedHistory();
       iosFileCache.clear();
       currentPage = 1;
@@ -1496,7 +1532,6 @@
 
         const slidesHtml = [];
 
-        // สไลด์ที่ 1–3: ภาพเดี่ยวเต็มจอ (รูปที่ 1, 2, 3)
         for (let s = 0; s < 3; s++) {
           if (validCovers[s]) {
             const item = validCovers[s];
@@ -1508,7 +1543,6 @@
           }
         }
 
-        // สไลด์ที่ 4: รูปที่ 4 และ 5 แนวตั้งคู่กันซ้าย-ขวา
         const slide4Items = validCovers.slice(3, 5);
         if (slide4Items.length > 0) {
           if (slide4Items.length === 1) {
@@ -1530,7 +1564,6 @@
           }
         }
 
-        // สไลด์ที่ 5: รูปที่ 6 ตั้งซ้ายเต็มความสูง + รูปที่ 7, 8 แนวนอนซ้อนกันด้านขวา
         const slide5Items = validCovers.slice(5, 8);
         if (slide5Items.length > 0) {
           if (slide5Items.length === 1) {
@@ -1648,6 +1681,7 @@
     // ================= แสดงผลตารางรูปภาพ =================
     function getFilteredIndices() {
       if (filterMode === 'selected') return Array.from(selectedIndices).sort((a, b) => a - b);
+      if (filterMode === 'downloaded') return Array.from(downloadedIndices).sort((a, b) => a - b);
       return imageFiles.map((_, i) => i);
     }
 
@@ -1666,6 +1700,15 @@
       if (filterMode === 'selected' && filteredIndices.length === 0) {
         grid.className = 'w-full';
         grid.innerHTML = `<div class="text-center py-16 text-slate-400 text-sm">ยังไม่มีรูปที่เลือกไว้ กดปุ่ม <b>"✓ เลือกภาพ"</b> ด้านบนแล้วแตะรูปที่ชอบได้เลยครับ</div>`;
+        document.getElementById('paginationBarTop').classList.add('hidden');
+        document.getElementById('paginationBar').classList.add('hidden');
+        updateSelectionUI();
+        return;
+      }
+
+      if (filterMode === 'downloaded' && filteredIndices.length === 0) {
+        grid.className = 'w-full';
+        grid.innerHTML = `<div class="text-center py-16 text-slate-400 text-sm">ยังไม่มีประวัติรูปที่ดาวน์โหลดไว้ในเครื่องนี้ครับ</div>`;
         document.getElementById('paginationBarTop').classList.add('hidden');
         document.getElementById('paginationBar').classList.add('hidden');
         updateSelectionUI();
@@ -1964,7 +2007,6 @@
         if (res.ok) return await res.blob();
       } catch {}
 
-      // ทางสำรอง: ดึงผ่านลิงก์ความละเอียดสูงจาก Google CDN (ลดปัญหาติดโควตา API Key)
       const fallbackUrl = file.largeUrl || `https://drive.google.com/thumbnail?id=${file.id}&sz=w2500`;
       const res2 = await fetch(fallbackUrl);
       if (!res2.ok) throw new Error('ไม่สามารถดาวน์โหลดไฟล์ได้');
@@ -2063,13 +2105,11 @@
 
       const sortedSelection = Array.from(selectedIndices).sort((a, b) => a - b);
 
-      // ฝั่ง iOS ใช้ระบบคิวแชร์เข้า Photos เหมือนเดิม
       if (isIOSDevice() && navigator.canShare) {
         await runIOSSelectionQueue(sortedSelection, 0);
         return;
       }
 
-      // ฝั่ง Android และคอมพิวเตอร์: เปิดป๊อปอัปแสดงสถานะพร้อมหลอดโหลดเหมือน iOS
       restoreModalNormalStyle();
       const total = sortedSelection.length;
 
