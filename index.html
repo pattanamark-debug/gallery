@@ -176,32 +176,32 @@
   <div id="actionBar" class="hidden sticky top-0 z-30 w-full bg-slate-950/95 backdrop-blur-md border-b border-slate-800/90 shadow-xl">
     <div class="max-w-[1400px] mx-auto px-2 sm:px-6 py-2.5 sm:py-3 flex flex-col gap-2.5">
       
-      <!-- แถวแท็บกรอง 3 แท็บ + ปุ่มล้างประวัติดาวน์โหลด (เรียงแถวเดียวกันบนมือถือ) -->
-      <div class="flex items-center justify-between gap-1.5 flex-nowrap overflow-x-auto no-scrollbar">
-        <div class="inline-flex items-center bg-slate-900 border border-slate-800 rounded-full p-0.5 sm:p-1 shrink-0">
+      <!-- แถวแท็บกรอง 3 แท็บ + ปุ่มล้างประวัติดาวน์โหลด (มือถืออยู่คนละแถวจะได้ไม่ตกขอบ) -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div class="inline-flex items-center justify-between sm:justify-start bg-slate-900 border border-slate-800 rounded-full p-1 w-full sm:w-auto">
           <button onclick="setFilterMode('all')" id="filterAllBtn"
-            class="px-2 sm:px-3.5 py-1.5 rounded-full text-[10px] sm:text-sm font-semibold bg-white text-slate-950 transition cursor-pointer flex items-center gap-1 whitespace-nowrap">
+            class="flex-1 sm:flex-none justify-center px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-white text-slate-950 transition cursor-pointer flex items-center gap-1 whitespace-nowrap">
             <span>⊞</span>
             <span>ทั้งหมด</span>
           </button>
           <button onclick="setFilterMode('selected')" id="filterSelectedBtn"
-            class="px-2 sm:px-3.5 py-1.5 rounded-full text-[10px] sm:text-sm font-semibold text-slate-300 hover:text-white transition cursor-pointer flex items-center gap-1 whitespace-nowrap">
+            class="flex-1 sm:flex-none justify-center px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-slate-300 transition cursor-pointer flex items-center gap-1 whitespace-nowrap">
             <span>✓</span>
             <span>ที่เลือกไว้</span>
-            <span id="filterSelectedBadge" class="bg-blue-600/30 text-blue-300 px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[11px] font-bold">0</span>
+            <span id="filterSelectedBadge" class="bg-blue-600/30 text-blue-300 px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold">0</span>
             <span>รูป</span>
           </button>
           <button onclick="setFilterMode('downloaded')" id="filterDownloadedBtn"
-            class="px-2 sm:px-3.5 py-1.5 rounded-full text-[10px] sm:text-sm font-semibold text-slate-300 hover:text-white transition cursor-pointer flex items-center gap-1 whitespace-nowrap">
+            class="flex-1 sm:flex-none justify-center px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-slate-300 transition cursor-pointer flex items-center gap-1 whitespace-nowrap">
             <span>✓</span>
             <span>โหลดแล้ว</span>
-            <span id="downloadedCountBadge" class="bg-emerald-600/30 text-emerald-300 px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[11px] font-bold">0</span>
+            <span id="downloadedCountBadge" class="bg-emerald-600/30 text-emerald-300 px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold">0</span>
             <span>รูป</span>
           </button>
         </div>
 
         <button id="clearDownloadedBtn" onclick="clearDownloadedHistory()"
-          class="hidden shrink-0 text-[10px] sm:text-xs text-rose-300 hover:text-rose-200 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 px-2 sm:px-3 py-1.5 rounded-full transition cursor-pointer flex items-center gap-1 whitespace-nowrap">
+          class="hidden self-end sm:self-auto text-xs text-rose-300 hover:text-rose-200 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 px-3 py-1.5 rounded-full transition cursor-pointer flex items-center gap-1 whitespace-nowrap">
           <span>🗑️</span>
           <span>ล้างประวัติดาวน์โหลด</span>
         </button>
@@ -730,6 +730,8 @@
       const allBtn = document.getElementById('filterAllBtn');
       const selBtn = document.getElementById('filterSelectedBtn');
       const dlBtn = document.getElementById('filterDownloadedBtn');
+      const selBadge = document.getElementById('filterSelectedBadge');
+      const dlBadge = document.getElementById('downloadedCountBadge');
 
       [allBtn, selBtn, dlBtn].forEach(b => {
         if (!b) return;
@@ -737,11 +739,31 @@
         b.classList.add('text-slate-300');
       });
 
+      // รีเซ็ตสีวงกลมตัวเลขตอนไม่ได้เลือก
+      if (selBadge) {
+        selBadge.classList.remove('bg-blue-600', 'text-white');
+        selBadge.classList.add('bg-blue-600/30', 'text-blue-300');
+      }
+      if (dlBadge) {
+        dlBadge.classList.remove('bg-emerald-600', 'text-white');
+        dlBadge.classList.add('bg-emerald-600/30', 'text-emerald-300');
+      }
+
       const activeBtn = mode === 'selected' ? selBtn : (mode === 'downloaded' ? dlBtn : allBtn);
       if (activeBtn) {
         activeBtn.classList.add('bg-white', 'text-slate-950');
         activeBtn.classList.remove('text-slate-300');
       }
+
+      // ปรับสีวงกลมตัวเลขให้เข้มคมชัดเวลาอยู่บนพื้นขาว
+      if (mode === 'selected' && selBadge) {
+        selBadge.classList.remove('bg-blue-600/30', 'text-blue-300');
+        selBadge.classList.add('bg-blue-600', 'text-white');
+      } else if (mode === 'downloaded' && dlBadge) {
+        dlBadge.classList.remove('bg-emerald-600/30', 'text-emerald-300');
+        dlBadge.classList.add('bg-emerald-600', 'text-white');
+      }
+
       renderCurrentPage();
     }
 
