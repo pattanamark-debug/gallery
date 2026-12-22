@@ -546,41 +546,7 @@
       }
     }
 
-    // ================= ระบบเพลงประกอบ bgm.mp3 =================
-    function playBgmInternal() {
-      const audio = document.getElementById('bgMusic');
-      const icon = document.getElementById('bgmIcon');
-      const text = document.getElementById('bgmText');
-      if (!audio || isMusicPlaying) return;
 
-      audio.volume = 0.4;
-      audio.play().then(() => {
-        isMusicPlaying = true;
-        if (icon) icon.innerText = '🔊';
-        if (text) text.innerText = 'ปิดเพลง';
-      }).catch(() => {});
-    }
-
-    function toggleBackgroundMusic(event) {
-      if (event) event.stopPropagation();
-      const audio = document.getElementById('bgMusic');
-      const icon = document.getElementById('bgmIcon');
-      const text = document.getElementById('bgmText');
-      if (!audio) return;
-
-      if (isMusicPlaying) {
-        audio.pause();
-        isMusicPlaying = false;
-        if (icon) icon.innerText = '🔇';
-        if (text) text.innerText = 'เปิดเพลง';
-      } else {
-        playBgmInternal();
-      }
-    }
-
-    document.addEventListener('click', function firstInteractionPlay() {
-      playBgmInternal();
-    }, { once: true });
 
     function closeInAppModal() {
       document.getElementById('inAppModal').classList.add('hidden');
