@@ -65,11 +65,11 @@
 
     <!-- ลูกศรเด้งชี้ขึ้นมุมขวาบนของจอจริง -->
     <div class="fixed top-3 right-5 flex flex-col items-end pointer-events-none animate-bounce">
-      <svg class="w-11 h-11 text-sky-400 drop-shadow-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <svg class="w-11 h-11 text-red-600 drop-shadow-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M7 17L17 7"></path>
         <path d="M7 7h10v10"></path>
       </svg>
-      <div class="bg-sky-400 text-slate-900 text-xs font-bold px-3 py-1 rounded-full shadow-lg mt-0.5">
+      <div class="bg-red-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg mt-0.5">
         กดตรง ••• แล้วเปิดในเบราว์เซอร์
       </div>
     </div>
@@ -100,17 +100,7 @@
         ให้กดที่ <strong class="text-slate-900">••• มุมขวาบน</strong> แล้วเลือก <strong id="inAppMenuLabelText" class="text-slate-900">"เปิดในเบราว์เซอร์"</strong>
       </div>
 
-      <!-- ปุ่มรองด้านล่าง -->
-      <div class="grid grid-cols-2 gap-2.5 mt-4">
-        <button onclick="copyCurrentLinkFromModal(this)"
-          class="bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold py-2.5 px-2 rounded-xl transition cursor-pointer">
-          📋 คัดลอกลิงก์
-        </button>
-        <button onclick="bypassInAppAndContinue()"
-          class="bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-medium py-2.5 px-2 rounded-xl transition cursor-pointer">
-          ดูรูปในหน้านี้ต่อ
-        </button>
-      </div>
+      
     </div>
 
   </div>
