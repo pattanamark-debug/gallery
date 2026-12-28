@@ -662,7 +662,7 @@
         if (!currentTitle) currentTitle = await fetchDriveFolderName(folderParam);
         await fetchDriveImages(folderParam);
       } else {
-        renderHistoryList();
+        window.location.replace('admin.html');
       }
     });
 
