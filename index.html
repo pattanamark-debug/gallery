@@ -10,6 +10,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     body {
       font-family: 'Prompt', 'Kanit', sans-serif;
@@ -635,12 +636,53 @@
       document.getElementById('smartFooterInfo').classList.remove('hidden');
     }
 
+    // ใส่ค่าเดียวกับในไฟล์ admin.html ของคุณ
+    const SUPABASE_URL = 'https://ftrbczievrhidxsebazt.supabase.co/rest/v1/';
+    const SUPABASE_ANON_KEY = 'sb_publishable_B4nuDr4CE2kLbbXVHY1vjQ_cRscsRur';
+    const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
     window.addEventListener('DOMContentLoaded', async () => {
       setupLightboxSwipe();
 
       const urlParams = new URLSearchParams(window.location.search);
+      const albumSlug = urlParams.get('a');
       const folderParam = urlParams.get('f') || urlParams.get('folder');
-      
+
+      // กรณีลิงก์แบบใหม่ (?a=markphoto101) ดึงข้อมูลจาก Supabase
+      if (albumSlug) {
+        isClientMode = true;
+        if (isInAppBrowser()) showInAppModalIfNeeded();
+        document.getElementById('adminPanel').classList.add('hidden');
+
+        const { data: album, error } = await sbClient
+          .from('albums')
+          .select('*')
+          .eq('slug', albumSlug)
+          .single();
+
+        if (error || !album) {
+          alert('ไม่พบข้อมูลอัลบั้มนี้ หรือลิงก์อาจถูกลบไปแล้วครับ');
+          return;
+        }
+
+        // ดึงชื่อ, คำบรรยาย และ ID โฟลเดอร์ Drive จากตาราง albums
+        currentTitle = album.title || '';
+        currentSubtitle = album.subtitle || '';
+        
+        // รองรับกรณีในตารางใช้ชื่อคอลัมน์ต่างกัน
+        const driveId = album.drive_folder_id || album.folder_id || album.drive_id;
+        currentFolderId = driveId;
+
+        if (!currentTitle && driveId) {
+          currentTitle = await fetchDriveFolderName(driveId);
+        }
+        if (driveId) {
+          await fetchDriveImages(driveId);
+        }
+        return;
+      }
+
+      // กรณีลิงก์แบบเก่า (?f=...) ยังใช้งานได้ปกติ
       if (folderParam) {
         isClientMode = true;
         if (isInAppBrowser()) showInAppModalIfNeeded();
