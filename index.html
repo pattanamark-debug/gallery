@@ -637,13 +637,13 @@
 
     window.addEventListener('DOMContentLoaded', async () => {
       setupLightboxSwipe();
-      if (isInAppBrowser()) showInAppModalIfNeeded();
 
       const urlParams = new URLSearchParams(window.location.search);
       const folderParam = urlParams.get('f') || urlParams.get('folder');
       
       if (folderParam) {
         isClientMode = true;
+        if (isInAppBrowser()) showInAppModalIfNeeded();
         document.getElementById('adminPanel').classList.add('hidden');
         
         currentTitle = urlParams.get('t') || urlParams.get('title') || '';
