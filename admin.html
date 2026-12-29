@@ -470,13 +470,56 @@
       }
     }
 
-  let accountExpired = false;
+    let accountExpired = false;
+    let countdownTimer = null;
+
+    // ฟังก์ชันอัปเดตตัวนับถอยหลังแบบเรียลไทม์ทุก 1 วินาที
+    function startAccountCountdown(expDate) {
+      const badge = document.getElementById('accountExpireBadge');
+      if (!badge) return;
+
+      if (countdownTimer) clearInterval(countdownTimer);
+
+      const updateBadge = () => {
+        const diffMs = expDate - new Date();
+        badge.classList.remove('hidden');
+
+        if (diffMs <= 0) {
+          accountExpired = true;
+          clearInterval(countdownTimer);
+          badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-medium bg-rose-500/20 text-rose-300 border border-rose-500/40 shrink-0 tabular-nums';
+          badge.textContent = 'หมดอายุแล้ว';
+          return;
+        }
+
+        const totalSec = Math.floor(diffMs / 1000);
+        const days = Math.floor(totalSec / 86400);
+        const hours = Math.floor((totalSec % 86400) / 3600);
+        const mins = Math.floor((totalSec % 3600) / 60);
+        const secs = totalSec % 60;
+
+        const pad = (n) => String(n).padStart(2, '0');
+        const timeStr = `${pad(hours)}:${pad(mins)}:${pad(secs)}`;
+
+        if (days <= 1) {
+          badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0 tabular-nums';
+        } else {
+          badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0 tabular-nums';
+        }
+
+        badge.textContent = days > 0 ? `เหลือ ${days} วัน ${timeStr}` : `เหลือ ${timeStr}`;
+      };
+
+      updateBadge();
+      countdownTimer = setInterval(updateBadge, 1000);
+    }
 
     // ดึงโควตาและวันหมดอายุบัญชีจากตาราง user_quotas (ถ้าไม่มีชื่อจะใช้ค่าเริ่มต้น 5)
     async function loadUserQuota() {
       if (!currentUser || !currentUser.email) return;
       const badge = document.getElementById('accountExpireBadge');
       accountExpired = false;
+      if (countdownTimer) clearInterval(countdownTimer);
 
       const { data, error } = await sb
         .from('user_quotas')
@@ -487,23 +530,8 @@
       if (!error && data) {
         MAX_ALBUMS = (typeof data.max_albums === 'number') ? data.max_albums : 5;
 
-        if (data.expires_at && badge) {
-          const expDate = new Date(data.expires_at);
-          const diffMs = expDate - new Date();
-          const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-
-          badge.classList.remove('hidden');
-          if (diffMs <= 0) {
-            accountExpired = true;
-            badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-medium bg-rose-500/20 text-rose-300 border border-rose-500/40 shrink-0';
-            badge.textContent = 'หมดอายุแล้ว';
-          } else if (diffDays <= 2) {
-            badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0';
-            badge.textContent = `เหลือ ${diffDays} วัน`;
-          } else {
-            badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0';
-            badge.textContent = `เหลือ ${diffDays} วัน`;
-          }
+        if (data.expires_at) {
+          startAccountCountdown(new Date(data.expires_at));
         } else if (badge) {
           badge.classList.add('hidden');
         }
