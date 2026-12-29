@@ -135,7 +135,8 @@
 
   <script>
 // =========================================================================
-    // ตั้งค่า SUPABASE ของคุณตรงนี้
+// =========================================================================
+    // ตั้งค่า SUPABASE และ GOOGLE DRIVE API KEY
     // =========================================================================
     const SUPABASE_URL = 'https://ftrbczievrhidxsebazt.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_B4nuDr4CE2kLbbXVHY1vjQ_cRscsRur';
@@ -150,7 +151,97 @@
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     let currentUser = null;
 
-    // ... (ฟังก์ชัน init, updateAuthUI, showAuthMsg, handleOAuthLogin, handleLogin, handleSignup, handleLogout, extractFolderId, previewCovers ปล่อยไว้เหมือนเดิมได้เลย) ...
+    // ตรวจสอบสถานะล็อกอินตอนเปิดหน้า
+    async function init() {
+      const { data: { session } } = await sb.auth.getSession();
+      updateAuthUI(session?.user || null);
+      sb.auth.onAuthStateChange((_event, session) => {
+        updateAuthUI(session?.user || null);
+      });
+    }
+
+    function updateAuthUI(user) {
+      currentUser = user;
+      const authSec = document.getElementById('authSection');
+      const appSec = document.getElementById('appSection');
+      const userBar = document.getElementById('userBar');
+      if (user) {
+        authSec.classList.add('hidden');
+        appSec.classList.remove('hidden');
+        userBar.classList.remove('hidden');
+        userBar.classList.add('flex');
+        document.getElementById('userEmail').textContent = user.email || user.user_metadata?.full_name || 'Logged in';
+        loadAlbums();
+      } else {
+        authSec.classList.remove('hidden');
+        appSec.classList.add('hidden');
+        userBar.classList.add('hidden');
+        userBar.classList.remove('flex');
+      }
+    }
+
+    function showAuthMsg(text, isError = true) {
+      const el = document.getElementById('authMsg');
+      el.textContent = text;
+      el.className = `text-xs text-center ${isError ? 'text-rose-400' : 'text-emerald-400'}`;
+      el.classList.remove('hidden');
+    }
+
+    // ล็อกอินด้วย Google / Facebook (OAuth)
+    async function handleOAuthLogin(provider) {
+      const { error } = await sb.auth.signInWithOAuth({
+        provider: provider,
+        options: {
+          redirectTo: window.location.href.split('#')[0].split('?')[0]
+        }
+      });
+      if (error) showAuthMsg('เข้าสู่ระบบไม่สำเร็จ: ' + error.message);
+    }
+
+    async function handleLogin() {
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) showAuthMsg('เข้าสู่ระบบไม่สำเร็จ: ' + error.message);
+    }
+
+    async function handleSignup() {
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if (error) return showAuthMsg('สมัครไม่สำเร็จ: ' + error.message);
+      if (data.session) {
+        showAuthMsg('สมัครและเข้าสู่ระบบสำเร็จ!', false);
+      } else {
+        showAuthMsg('สมัครสำเร็จ! กรุณาเช็กอีเมลเพื่อกดยืนยันก่อนเข้าสู่ระบบ', false);
+      }
+    }
+
+    async function handleLogout() {
+      await sb.auth.signOut();
+    }
+
+    // ดึง Folder ID จากลิงก์ Google Drive
+    function extractFolderId(input) {
+      const trimmed = input.trim();
+      const match = trimmed.match(/\/folders\/([a-zA-Z0-9_-]+)/) || trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      return match ? match[1] : trimmed;
+    }
+
+    // แสดงตัวอย่างรูปปกที่เลือกจากเครื่อง
+    function previewCovers() {
+      const files = Array.from(document.getElementById('coverFiles').files).slice(0, 8);
+      const wrap = document.getElementById('coverPreview');
+      wrap.innerHTML = '';
+      if (!files.length) return wrap.classList.add('hidden');
+      wrap.classList.remove('hidden');
+      files.forEach(file => {
+        const img = document.createElement('img');
+        img.src = URL.createObjectURL(file);
+        img.className = 'w-full aspect-square object-cover rounded-lg border border-slate-700';
+        wrap.appendChild(img);
+      });
+    }
 
     // ฟังก์ชันนับจำนวนรูปทั้งหมดในโฟลเดอร์ Google Drive
     async function countDriveImages(folderId) {
