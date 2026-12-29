@@ -168,6 +168,7 @@
     let editingAlbumId = null;
     let currentEditingCoverUrls = [];
     let allAlbumsCache = [];
+    const MAX_ALBUMS = 10;
 
     // ตรวจสอบสถานะล็อกอินตอนเปิดหน้า
     async function init() {
@@ -395,7 +396,7 @@
           if (updateErr) throw updateErr;
           status.textContent = `✅ แก้ไขอัลบั้มสำเร็จ! ${photoCount > 0 ? `(พบ ${photoCount} รูป)` : ''}`;
         } else {
-          const MAX_ALBUMS = 10; // เปลี่ยนตัวเลขโควตาได้ตามต้องการ
+          
         if (allAlbumsCache.length >= MAX_ALBUMS) {
           alert(`คุณสร้างอัลบั้มครบโควตาแล้ว (${MAX_ALBUMS} งาน)\nกรุณาลบงานเก่าที่หมดอายุแล้วก่อนสร้างงานใหม่ครับ`);
           status.textContent = '';
@@ -441,7 +442,7 @@
         return;
       }
       allAlbumsCache = data || [];
-      const MAX_ALBUMS = 10;
+      
       const quotaBadge = document.getElementById('albumQuotaBadge');
       if (quotaBadge) {
         const used = allAlbumsCache.length;
