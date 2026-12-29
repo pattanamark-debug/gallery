@@ -670,7 +670,7 @@
         currentTitle = album.title || '';
         currentSubtitle = album.subtitle || '';
         
-        // รองรับกรณีในตารางใช้ชื่อคอลัมน์ต่างกัน
+// รองรับกรณีในตารางใช้ชื่อคอลัมน์ต่างกัน
         const driveId = album.drive_folder_id || album.folder_id || album.drive_id;
         currentFolderId = driveId;
 
@@ -679,6 +679,14 @@
         }
         if (driveId) {
           await fetchDriveImages(driveId);
+
+          // ส่งจำนวนรูปทั้งหมดกลับไปเก็บที่ Supabase (ทำงานเงียบๆ อยู่เบื้องหลัง)
+          if (typeof allImages !== 'undefined' && allImages.length > 0) {
+            sbClient.rpc('update_album_photo_count', { 
+              album_slug: albumSlug, 
+              total: allImages.length 
+            }).then();
+          }
         }
         return;
       }
