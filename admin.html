@@ -106,23 +106,24 @@
                      class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-sm">
             </div>
           </div>
+
           <div>
-<div>
-          <label class="block text-xs text-slate-300 mb-1">อายุลิงก์ (วัน)</label>
-          <select id="albumExpireDays" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white text-sm">
-            <option value="30" selected>30 วัน (แนะนำ)</option>
-            <option value="15">15 วัน</option>
-            <option value="7">7 วัน</option>
-            <option value="60">60 วัน</option>
-            <option value="90">90 วัน</option>
-            <option value="0">ไม่กำหนดวันหมดอายุ</option>
-          </select>
-        </div>
+            <label class="block text-xs text-slate-300 mb-1">อายุลิงก์ (วัน)</label>
+            <select id="albumExpireDays" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white text-sm">
+              <option value="30" selected>30 วัน (แนะนำ)</option>
+              <option value="15">15 วัน</option>
+              <option value="7">7 วัน</option>
+              <option value="60">60 วัน</option>
+              <option value="90">90 วัน</option>
+              <option value="0">ไม่กำหนดวันหมดอายุ</option>
+            </select>
+          </div>
 
           <!-- ช่องวางลิงก์ Google Drive -->
           <div>
             <label class="block text-xs text-slate-300 mb-1">ลิงก์ หรือ ID โฟลเดอร์ Google Drive *</label>
-            <input id="driveInput" required type="text" placeholder="วางลิงก์โฟลเดอร์ Drive หรือ Folder ID"
+            <input id="driveInput" required type="text" placeholder="วางลิงก์โฟลเดอร์ Drive หรือ Folder ID (จะดึงชื่อให้อัตโนมัติ)"
+                   oninput="scheduleAutoFillDriveTitle()"
                    class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-sm">
           </div>
 
@@ -168,7 +169,8 @@
     let editingAlbumId = null;
     let currentEditingCoverUrls = [];
     let allAlbumsCache = [];
-    const MAX_ALBUMS = 10;
+    let MAX_ALBUMS = 10;
+    let fetchTitleTimer = null;
 
     // ตรวจสอบสถานะล็อกอินตอนเปิดหน้า
     async function init() {
@@ -201,6 +203,7 @@
 
     function showAuthMsg(text, isError = true) {
       const el = document.getElementById('authMsg');
+      if (!el) return alert(text);
       el.textContent = text;
       el.className = `text-xs text-center ${isError ? 'text-rose-400' : 'text-emerald-400'}`;
       el.classList.remove('hidden');
@@ -244,6 +247,39 @@
       const trimmed = input.trim();
       const match = trimmed.match(/\/folders\/([a-zA-Z0-9_-]+)/) || trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
       return match ? match[1] : trimmed;
+    }
+
+    // หน่วงเวลา 0.5 วินาทีหลังวางลิงก์ Drive แล้วดึงชื่อโฟลเดอร์มาเติมให้อัตโนมัติ
+    function scheduleAutoFillDriveTitle() {
+      clearTimeout(fetchTitleTimer);
+      fetchTitleTimer = setTimeout(autoFillDriveTitle, 500);
+    }
+
+    // ดึงชื่อโฟลเดอร์จาก Google Drive API ด้วย GOOGLE_API_KEY
+    async function autoFillDriveTitle() {
+      const driveEl = document.getElementById('driveInput');
+      const titleEl = document.getElementById('title');
+      if (!driveEl || !titleEl || !GOOGLE_API_KEY) return;
+
+      const folderId = extractFolderId(driveEl.value);
+      if (!folderId || folderId.length < 15) return; // ยังวางลิงก์ไม่ครบ
+      if (titleEl.value.trim() !== '') return;       // ถ้าผู้ใช้พิมพ์ชื่อไว้เองแล้ว จะไม่เขียนทับ
+
+      try {
+        titleEl.placeholder = 'กำลังดึงชื่อโฟลเดอร์จาก Google Drive...';
+        const url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(folderId)}?fields=name&key=${GOOGLE_API_KEY}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (data && data.name && titleEl.value.trim() === '') {
+          titleEl.value = data.name;
+          updateCoverTextPreview();
+        }
+      } catch (err) {
+        console.warn('ดึงชื่อโฟลเดอร์จาก Drive ไม่สำเร็จ:', err);
+      } finally {
+        titleEl.placeholder = 'เช่น งานแต่งคุณนัท & คุณแนน';
+      }
     }
 
     // อัปเดตข้อความบนการ์ดภาพปกแบบเรียลไทม์
@@ -396,22 +432,21 @@
           if (updateErr) throw updateErr;
           status.textContent = `✅ แก้ไขอัลบั้มสำเร็จ! ${photoCount > 0 ? `(พบ ${photoCount} รูป)` : ''}`;
         } else {
-          
-        if (allAlbumsCache.length >= MAX_ALBUMS) {
-          alert(`คุณสร้างอัลบั้มครบโควตาแล้ว (${MAX_ALBUMS} งาน)\nกรุณาลบงานเก่าที่หมดอายุแล้วก่อนสร้างงานใหม่ครับ`);
-          status.textContent = '';
-          return;
-        }
+          if (allAlbumsCache.length >= MAX_ALBUMS) {
+            alert(`คุณสร้างอัลบั้มครบโควตาแล้ว (${MAX_ALBUMS} งาน)\nกรุณาลบงานเก่าที่หมดอายุแล้วก่อนสร้างงานใหม่ครับ`);
+            status.textContent = '';
+            return;
+          }
           const { error: insertErr } = await sb.from('albums').insert({
-          slug,
-          owner_id: currentUser.id,
-          title,
-          subtitle,
-          drive_folder_id: driveFolderId,
-          cover_urls: coverUrls,
-          photo_count: photoCount,
-          expire_at: expireAt
-        });
+            slug,
+            owner_id: currentUser.id,
+            title,
+            subtitle,
+            drive_folder_id: driveFolderId,
+            cover_urls: coverUrls,
+            photo_count: photoCount,
+            expire_at: expireAt
+          });
           if (insertErr) throw insertErr;
           status.textContent = `✅ สร้างอัลบั้มสำเร็จ! ${photoCount > 0 ? `(พบ ${photoCount} รูป)` : ''}`;
         }
@@ -428,8 +463,25 @@
       }
     }
 
+    // ดึงโควตาจากตาราง user_quotas (ถ้าไม่มีชื่อจะใช้ค่าเริ่มต้น 10)
+    async function loadUserQuota() {
+      if (!currentUser || !currentUser.email) return;
+      const { data, error } = await sb
+        .from('user_quotas')
+        .select('max_albums')
+        .eq('email', currentUser.email)
+        .maybeSingle();
+
+      if (!error && data && typeof data.max_albums === 'number') {
+        MAX_ALBUMS = data.max_albums;
+      } else {
+        MAX_ALBUMS = 10;
+      }
+    }
+
     // โหลดรายการอัลบั้มของช่างภาพคนนี้
     async function loadAlbums() {
+      await loadUserQuota();
       const wrap = document.getElementById('albumsList');
       const { data, error } = await sb
         .from('albums')
