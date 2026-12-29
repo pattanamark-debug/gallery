@@ -127,6 +127,18 @@
                      class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-sm">
             </div>
           </div>
+          <div>
+<div>
+          <label class="block text-xs text-slate-300 mb-1">อายุลิงก์ (วัน)</label>
+          <select id="albumExpireDays" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white text-sm">
+            <option value="30" selected>30 วัน (แนะนำ)</option>
+            <option value="15">15 วัน</option>
+            <option value="7">7 วัน</option>
+            <option value="60">60 วัน</option>
+            <option value="90">90 วัน</option>
+            <option value="0">ไม่กำหนดวันหมดอายุ</option>
+          </select>
+        </div>
 
           <!-- ช่องวางลิงก์ Google Drive -->
           <div>
@@ -384,26 +396,33 @@
         const photoCount = await countDriveImages(driveFolderId);
 
         status.textContent = 'กำลังบันทึกข้อมูลอัลบั้ม...';
+        const expireDays = parseInt(document.getElementById('albumExpireDays').value, 10);
+        const expireAt = expireDays > 0
+          ? new Date(Date.now() + expireDays * 24 * 60 * 60 * 1000).toISOString()
+          : null;
+
         if (editingAlbumId) {
           const { error: updateErr } = await sb.from('albums').update({
             title,
             subtitle,
             drive_folder_id: driveFolderId,
             cover_urls: coverUrls,
-            photo_count: photoCount
+            photo_count: photoCount,
+            expire_at: expireAt
           }).eq('id', editingAlbumId);
           if (updateErr) throw updateErr;
           status.textContent = `✅ แก้ไขอัลบั้มสำเร็จ! ${photoCount > 0 ? `(พบ ${photoCount} รูป)` : ''}`;
         } else {
           const { error: insertErr } = await sb.from('albums').insert({
-            slug,
-            owner_id: currentUser.id,
-            title,
-            subtitle,
-            drive_folder_id: driveFolderId,
-            cover_urls: coverUrls,
-            photo_count: photoCount
-          });
+          slug,
+          owner_id: currentUser.id,
+          title,
+          subtitle,
+          drive_folder_id: driveFolderId,
+          cover_urls: coverUrls,
+          photo_count: photoCount,
+          expire_at: expireAt
+        });
           if (insertErr) throw insertErr;
           status.textContent = `✅ สร้างอัลบั้มสำเร็จ! ${photoCount > 0 ? `(พบ ${photoCount} รูป)` : ''}`;
         }
