@@ -16,7 +16,7 @@
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen">
 
-  <!-- Navbar -->
+<!-- Navbar -->
   <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-20">
     <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-2">
@@ -74,13 +74,18 @@
     <!-- 2. หน้าจัดการหลังบ้าน (แสดงเมื่อล็อกอินแล้ว) -->
     <section id="appSection" class="hidden space-y-6">
 
-      <!-- ฟอร์มสร้างอัลบั้มใหม่ -->
+      <!-- ฟอร์มสร้าง/แก้ไขอัลบั้ม -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
-        <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
-          <span>➕ สร้างอัลบั้มใหม่</span>
-        </h2>
+        <div class="flex items-center justify-between mb-4">
+          <h2 id="formHeading" class="text-lg font-semibold flex items-center gap-2">
+            <span>➕ สร้างอัลบั้มใหม่</span>
+          </h2>
+          <button id="cancelEditBtn" type="button" onclick="cancelEdit()" class="hidden text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+            ยกเลิกการแก้ไข
+          </button>
+        </div>
 
-<form id="albumForm" onsubmit="handleCreateAlbum(event)" class="space-y-4">
+        <form id="albumForm" onsubmit="handleCreateAlbum(event)" class="space-y-4">
           <!-- การ์ดหน้าปกสไตล์ Google Photos (กด + เพื่อเลือกรูป 1 ภาพ) -->
           <div class="relative w-full aspect-[16/9] sm:aspect-[21/9] rounded-2xl bg-slate-950 border border-slate-700 overflow-hidden group cursor-pointer"
                onclick="document.getElementById('coverFiles').click()">
@@ -153,15 +158,12 @@
   </main>
 
   <script>
-// =========================================================================
-// =========================================================================
+    // =========================================================================
     // ตั้งค่า SUPABASE และ GOOGLE DRIVE API KEY
     // =========================================================================
     const SUPABASE_URL = 'https://ftrbczievrhidxsebazt.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_B4nuDr4CE2kLbbXVHY1vjQ_cRscsRur';
     const BUCKET_NAME  = 'gallery-covers';
-
-    // นำ API_KEY ของ Google Drive จากไฟล์ index.html มาวางตรงนี้
     const GOOGLE_API_KEY = 'AIzaSyDWENg9qlnJgVUuR43C4c-sXX-oKonNAdo';
 
     // ลิงก์หน้าแกลลอรี่หลักของคุณ (เวลาส่งให้ลูกค้าเปิด)
@@ -169,6 +171,9 @@
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     let currentUser = null;
+    let editingAlbumId = null;
+    let currentEditingCoverUrls = [];
+    let allAlbumsCache = [];
 
     // ตรวจสอบสถานะล็อกอินตอนเปิดหน้า
     async function init() {
@@ -206,7 +211,6 @@
       el.classList.remove('hidden');
     }
 
-    // ล็อกอินด้วย Google / Facebook (OAuth)
     async function handleOAuthLogin(provider) {
       const { error } = await sb.auth.signInWithOAuth({
         provider: provider,
@@ -270,7 +274,7 @@
 
     // ฟังก์ชันนับจำนวนรูปทั้งหมดในโฟลเดอร์ Google Drive
     async function countDriveImages(folderId) {
-      if (!GOOGLE_API_KEY || GOOGLE_API_KEY === 'วาง_GOOGLE_API_KEY_ตรงนี้') return 0;
+      if (!GOOGLE_API_KEY) return 0;
       let total = 0;
       let pageToken = null;
       try {
@@ -300,7 +304,48 @@
       return Math.random().toString(36).substring(2, 10);
     }
 
-    // อัปโหลดรูปปก 1 ภาพขึ้น Supabase Storage + นับรูปจาก Drive + บันทึกข้อมูลอัลบั้ม
+    // กดปุ่ม "แก้ไข" เพื่อดึงข้อมูลเดิมขึ้นไปบนฟอร์มด้านบน
+    function startEditAlbum(id) {
+      const a = allAlbumsCache.find(x => x.id === id);
+      if (!a) return;
+
+      editingAlbumId = a.id;
+      currentEditingCoverUrls = a.cover_urls || [];
+
+      document.getElementById('title').value = a.title || '';
+      document.getElementById('subtitle').value = a.subtitle || '';
+      document.getElementById('driveInput').value = a.drive_folder_id || '';
+      document.getElementById('coverFiles').value = '';
+      updateCoverTextPreview();
+
+      const img = document.getElementById('coverHeroPreview');
+      if (currentEditingCoverUrls[0]) {
+        img.src = currentEditingCoverUrls[0];
+        img.classList.remove('hidden');
+      } else {
+        img.classList.add('hidden');
+        img.src = '';
+      }
+
+      document.getElementById('formHeading').innerHTML = '<span>✏️ แก้ไขอัลบั้ม</span>';
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+      document.getElementById('submitBtn').innerHTML = '<span>บันทึกการแก้ไข</span>';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ยกเลิกการแก้ไข กลับไปโหมดสร้างใหม่
+    function cancelEdit() {
+      editingAlbumId = null;
+      currentEditingCoverUrls = [];
+      document.getElementById('albumForm').reset();
+      previewCovers();
+      updateCoverTextPreview();
+      document.getElementById('formHeading').innerHTML = '<span>➕ สร้างอัลบั้มใหม่</span>';
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+      document.getElementById('submitBtn').innerHTML = '<span>สร้างลิงก์อัลบั้ม</span>';
+    }
+
+    // บันทึก (รองรับทั้งสร้างใหม่ และแก้ไขอัลบั้มเดิม)
     async function handleCreateAlbum(e) {
       e.preventDefault();
       if (!currentUser) return;
@@ -308,7 +353,7 @@
       const btn = document.getElementById('submitBtn');
       const status = document.getElementById('formStatus');
       const title = document.getElementById('title').value.trim();
-      const slug = generateShortSlug();
+      const slug = editingAlbumId ? null : generateShortSlug();
       const subtitle = document.getElementById('subtitle').value.trim();
       const driveFolderId = extractFolderId(document.getElementById('driveInput').value);
       const file = document.getElementById('coverFiles').files[0];
@@ -319,10 +364,11 @@
       status.className = 'text-xs text-amber-300';
 
       try {
-        const coverUrls = [];
+        let coverUrls = editingAlbumId ? [...currentEditingCoverUrls] : [];
         if (file) {
           const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
-          const filePath = `${currentUser.id}/${slug}/${Date.now()}.${ext}`;
+          const folderKey = editingAlbumId || slug;
+          const filePath = `${currentUser.id}/${folderKey}/${Date.now()}.${ext}`;
           status.textContent = 'กำลังอัปโหลดรูปปก...';
 
           const { error: uploadErr } = await sb.storage
@@ -331,29 +377,39 @@
           if (uploadErr) throw uploadErr;
 
           const { data: pub } = sb.storage.from(BUCKET_NAME).getPublicUrl(filePath);
-          coverUrls.push(pub.publicUrl);
+          coverUrls = [pub.publicUrl];
         }
 
         status.textContent = 'กำลังนับจำนวนรูปจาก Google Drive...';
         const photoCount = await countDriveImages(driveFolderId);
 
         status.textContent = 'กำลังบันทึกข้อมูลอัลบั้ม...';
-        const { error: insertErr } = await sb.from('albums').insert({
-          slug,
-          owner_id: currentUser.id,
-          title,
-          subtitle,
-          drive_folder_id: driveFolderId,
-          cover_urls: coverUrls,
-          photo_count: photoCount
-        });
-        if (insertErr) throw insertErr;
+        if (editingAlbumId) {
+          const { error: updateErr } = await sb.from('albums').update({
+            title,
+            subtitle,
+            drive_folder_id: driveFolderId,
+            cover_urls: coverUrls,
+            photo_count: photoCount
+          }).eq('id', editingAlbumId);
+          if (updateErr) throw updateErr;
+          status.textContent = `✅ แก้ไขอัลบั้มสำเร็จ! ${photoCount > 0 ? `(พบ ${photoCount} รูป)` : ''}`;
+        } else {
+          const { error: insertErr } = await sb.from('albums').insert({
+            slug,
+            owner_id: currentUser.id,
+            title,
+            subtitle,
+            drive_folder_id: driveFolderId,
+            cover_urls: coverUrls,
+            photo_count: photoCount
+          });
+          if (insertErr) throw insertErr;
+          status.textContent = `✅ สร้างอัลบั้มสำเร็จ! ${photoCount > 0 ? `(พบ ${photoCount} รูป)` : ''}`;
+        }
 
         status.className = 'text-xs text-emerald-400';
-        status.textContent = `✅ สร้างอัลบั้มสำเร็จ! ${photoCount > 0 ? `(พบ ${photoCount} รูป)` : ''}`;
-        document.getElementById('albumForm').reset();
-        previewCovers();
-        updateCoverTextPreview();
+        cancelEdit();
         loadAlbums();
       } catch (err) {
         status.className = 'text-xs text-rose-400';
@@ -377,6 +433,7 @@
         wrap.innerHTML = `<p class="text-rose-400 text-xs">โหลดไม่สำเร็จ: ${error.message}</p>`;
         return;
       }
+      allAlbumsCache = data || [];
       if (!data.length) {
         wrap.innerHTML = `<p class="text-slate-500 text-xs">ยังไม่มีอัลบั้ม ลองสร้างงานแรกด้านบนได้เลยครับ</p>`;
         return;
@@ -415,6 +472,7 @@
             </div>
             <div class="flex items-center gap-2 shrink-0">
               <a href="${shareUrl}" target="_blank" class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-xs transition">เปิดดู</a>
+              <button onclick="startEditAlbum('${a.id}')" class="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs transition">แก้ไข</button>
               <button onclick="copyLink('${shareUrl}')" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs transition">คัดลอกลิงก์</button>
               <button onclick="deleteAlbum('${a.id}')" class="px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 text-xs transition">ลบ</button>
             </div>
