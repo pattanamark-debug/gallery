@@ -161,7 +161,7 @@
     const GOOGLE_API_KEY = 'AIzaSyDWENg9qlnJgVUuR43C4c-sXX-oKonNAdo';
 
     // ลิงก์หน้าแกลลอรี่หลักของคุณ (เวลาส่งให้ลูกค้าเปิด)
-    const GALLERY_BASE_URL = window.location.origin + window.location.pathname.replace('admin.html', 'index.html');
+    const GALLERY_BASE_URL = window.location.origin + window.location.pathname.replace(/admin(\.html)?$/, '');
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     let currentUser = null;
