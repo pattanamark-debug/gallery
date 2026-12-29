@@ -134,12 +134,15 @@
   </main>
 
   <script>
-    // =========================================================================
-    // ตั้งค่า SUPABASE ของคุณตรงนี้ (เปลี่ยนแค่ 2 บรรทัดนี้ครับ)
+// =========================================================================
+    // ตั้งค่า SUPABASE ของคุณตรงนี้
     // =========================================================================
     const SUPABASE_URL = 'https://ftrbczievrhidxsebazt.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_B4nuDr4CE2kLbbXVHY1vjQ_cRscsRur';
     const BUCKET_NAME  = 'gallery-covers';
+
+    // นำ API_KEY ของ Google Drive จากไฟล์ index.html มาวางตรงนี้
+    const GOOGLE_API_KEY = 'AIzaSyDWENg9qlnJgVUuR43C4c-sXX-oKonNAdo';
 
     // ลิงก์หน้าแกลลอรี่หลักของคุณ (เวลาส่งให้ลูกค้าเปิด)
     const GALLERY_BASE_URL = window.location.origin + window.location.pathname.replace('admin.html', 'index.html');
@@ -147,99 +150,36 @@
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     let currentUser = null;
 
-    // ตรวจสอบสถานะล็อกอินตอนเปิดหน้า
-    async function init() {
-      const { data: { session } } = await sb.auth.getSession();
-      updateAuthUI(session?.user || null);
-      sb.auth.onAuthStateChange((_event, session) => {
-        updateAuthUI(session?.user || null);
-      });
-    }
+    // ... (ฟังก์ชัน init, updateAuthUI, showAuthMsg, handleOAuthLogin, handleLogin, handleSignup, handleLogout, extractFolderId, previewCovers ปล่อยไว้เหมือนเดิมได้เลย) ...
 
-    function updateAuthUI(user) {
-      currentUser = user;
-      const authSec = document.getElementById('authSection');
-      const appSec = document.getElementById('appSection');
-      const userBar = document.getElementById('userBar');
-      if (user) {
-        authSec.classList.add('hidden');
-        appSec.classList.remove('hidden');
-        userBar.classList.remove('hidden');
-        userBar.classList.add('flex');
-        document.getElementById('userEmail').textContent = user.email || user.user_metadata?.full_name || 'Logged in';
-        loadAlbums();
-      } else {
-        authSec.classList.remove('hidden');
-        appSec.classList.add('hidden');
-        userBar.classList.add('hidden');
-        userBar.classList.remove('flex');
+    // ฟังก์ชันนับจำนวนรูปทั้งหมดในโฟลเดอร์ Google Drive
+    async function countDriveImages(folderId) {
+      if (!GOOGLE_API_KEY || GOOGLE_API_KEY === 'วาง_GOOGLE_API_KEY_ตรงนี้') return 0;
+      let total = 0;
+      let pageToken = null;
+      try {
+        do {
+          const query = encodeURIComponent(`'${folderId}' in parents and mimeType contains 'image/' and trashed = false`);
+          const fields = encodeURIComponent('nextPageToken, files(id)');
+          let url = `https://www.googleapis.com/drive/v3/files?q=${query}&fields=${fields}&pageSize=1000&key=${GOOGLE_API_KEY}`;
+          if (pageToken) url += `&pageToken=${pageToken}`;
+
+          const res = await fetch(url);
+          const data = await res.json();
+          if (data.error) {
+            console.warn('Drive API Error:', data.error.message);
+            break;
+          }
+          if (data.files) total += data.files.length;
+          pageToken = data.nextPageToken;
+        } while (pageToken);
+      } catch (err) {
+        console.warn('นับรูปจาก Drive ไม่สำเร็จ:', err);
       }
+      return total;
     }
 
-    function showAuthMsg(text, isError = true) {
-      const el = document.getElementById('authMsg');
-      el.textContent = text;
-      el.className = `text-xs text-center ${isError ? 'text-rose-400' : 'text-emerald-400'}`;
-      el.classList.remove('hidden');
-    }
-
-    // ล็อกอินด้วย Google / Facebook (OAuth)
-    async function handleOAuthLogin(provider) {
-      const { error } = await sb.auth.signInWithOAuth({
-        provider: provider,
-        options: {
-          redirectTo: window.location.href.split('#')[0].split('?')[0]
-        }
-      });
-      if (error) showAuthMsg('เข้าสู่ระบบไม่สำเร็จ: ' + error.message);
-    }
-
-    async function handleLogin() {
-      const email = document.getElementById('authEmail').value.trim();
-      const password = document.getElementById('authPassword').value;
-      const { error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) showAuthMsg('เข้าสู่ระบบไม่สำเร็จ: ' + error.message);
-    }
-
-    async function handleSignup() {
-      const email = document.getElementById('authEmail').value.trim();
-      const password = document.getElementById('authPassword').value;
-      const { data, error } = await sb.auth.signUp({ email, password });
-      if (error) return showAuthMsg('สมัครไม่สำเร็จ: ' + error.message);
-      if (data.session) {
-        showAuthMsg('สมัครและเข้าสู่ระบบสำเร็จ!', false);
-      } else {
-        showAuthMsg('สมัครสำเร็จ! กรุณาเช็กอีเมลเพื่อกดยืนยันก่อนเข้าสู่ระบบ', false);
-      }
-    }
-
-    async function handleLogout() {
-      await sb.auth.signOut();
-    }
-
-    // ดึง Folder ID จากลิงก์ Google Drive
-    function extractFolderId(input) {
-      const trimmed = input.trim();
-      const match = trimmed.match(/\/folders\/([a-zA-Z0-9_-]+)/) || trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-      return match ? match[1] : trimmed;
-    }
-
-    // แสดงตัวอย่างรูปปกที่เลือกจากเครื่อง
-    function previewCovers() {
-      const files = Array.from(document.getElementById('coverFiles').files).slice(0, 8);
-      const wrap = document.getElementById('coverPreview');
-      wrap.innerHTML = '';
-      if (!files.length) return wrap.classList.add('hidden');
-      wrap.classList.remove('hidden');
-      files.forEach(file => {
-        const img = document.createElement('img');
-        img.src = URL.createObjectURL(file);
-        img.className = 'w-full aspect-square object-cover rounded-lg border border-slate-700';
-        wrap.appendChild(img);
-      });
-    }
-
-    // อัปโหลดรูปปกขึ้น Supabase Storage + บันทึกข้อมูลอัลบั้ม
+    // อัปโหลดรูปปกขึ้น Supabase Storage + นับรูปจาก Drive + บันทึกข้อมูลอัลบั้ม
     async function handleCreateAlbum(e) {
       e.preventDefault();
       if (!currentUser) return;
@@ -274,6 +214,9 @@
           coverUrls.push(pub.publicUrl);
         }
 
+        status.textContent = 'กำลังนับจำนวนรูปจาก Google Drive...';
+        const photoCount = await countDriveImages(driveFolderId);
+
         status.textContent = 'กำลังบันทึกข้อมูลอัลบั้ม...';
         const { error: insertErr } = await sb.from('albums').insert({
           slug,
@@ -281,12 +224,13 @@
           title,
           subtitle,
           drive_folder_id: driveFolderId,
-          cover_urls: coverUrls
+          cover_urls: coverUrls,
+          photo_count: photoCount
         });
         if (insertErr) throw insertErr;
 
         status.className = 'text-xs text-emerald-400';
-        status.textContent = '✅ สร้างอัลบั้มสำเร็จเรียบร้อย!';
+        status.textContent = `✅ สร้างอัลบั้มสำเร็จ! ${photoCount > 0 ? `(พบ ${photoCount} รูป)` : ''}`;
         document.getElementById('albumForm').reset();
         document.getElementById('coverPreview').classList.add('hidden');
         loadAlbums();
@@ -299,7 +243,7 @@
       }
     }
 
-// โหลดรายการอัลบั้มของช่างภาพคนนี้
+    // โหลดรายการอัลบั้มของช่างภาพคนนี้
     async function loadAlbums() {
       const wrap = document.getElementById('albumsList');
       const { data, error } = await sb
@@ -320,11 +264,8 @@
       wrap.innerHTML = data.map((a, idx) => {
         const shareUrl = `${GALLERY_BASE_URL}?a=${encodeURIComponent(a.slug)}`;
         const thumb = (a.cover_urls && a.cover_urls[0]) ? a.cover_urls[0] : '';
-        
-        // ลำดับงาน (เช่น #1, #2, ...)
         const orderNum = data.length - idx;
 
-        // แปลงวันที่และเวลาเป็นรูปแบบย่อ (เช่น 22 ธ.ค. 69 17:43)
         const d = a.created_at ? new Date(a.created_at) : null;
         const dateStr = d
           ? `${d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' })} ${d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false })}`
@@ -347,8 +288,6 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] mt-1">
                   ${dateStr ? `<span class="text-slate-400">อัปเดต: ${dateStr}</span><span class="text-slate-600">•</span>` : ''}
-                  <span class="text-emerald-400">?a=${a.slug}</span>
-                  <span class="text-slate-600">•</span>
                   <span class="text-sky-400">👁️ ${a.views || 0} ครั้ง</span>
                 </div>
               </div>
