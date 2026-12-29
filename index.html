@@ -673,7 +673,7 @@
         currentTitle = album.title || '';
         currentSubtitle = album.subtitle || '';
         window.currentCoverUrl = (album.cover_urls && album.cover_urls.length > 0) ? album.cover_urls[0] : '';
-        
+        window.currentExpireAt = album.expire_at || null;
 // รองรับกรณีในตารางใช้ชื่อคอลัมน์ต่างกัน
         const driveId = album.drive_folder_id || album.folder_id || album.drive_id;
         currentFolderId = driveId;
@@ -1555,6 +1555,21 @@
       const dotsContainer = document.getElementById('heroSlideDots');
       if (currentTitle) document.title = currentTitle;
       // 👈 วางโค้ดที่ส่งให้ลงตรงนี้เลยครับ
+      const expireBadge = document.getElementById('heroExpireBadge');
+      if (expireBadge) {
+        if (window.currentExpireAt) {
+          const expDate = new Date(window.currentExpireAt);
+          const thaiDate = expDate.toLocaleDateString('th-TH', {
+            day: 'numeric',
+            month: 'short',
+            year: '2-digit'
+          });
+          expireBadge.innerText = `⏳ ดาวน์โหลดได้ถึง ${thaiDate}`;
+          expireBadge.classList.remove('hidden');
+        } else {
+          expireBadge.classList.add('hidden');
+        }
+      }
       if (window.currentCoverUrl) {
         heroBanner.classList.remove('hidden');
         simpleHeader.classList.add('hidden');
