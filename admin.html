@@ -169,7 +169,7 @@
     let editingAlbumId = null;
     let currentEditingCoverUrls = [];
     let allAlbumsCache = [];
-    let MAX_ALBUMS = 10;
+    let MAX_ALBUMS = 5;
     let fetchTitleTimer = null;
 
     // ตรวจสอบสถานะล็อกอินตอนเปิดหน้า
@@ -475,7 +475,7 @@
       if (!error && data && typeof data.max_albums === 'number') {
         MAX_ALBUMS = data.max_albums;
       } else {
-        MAX_ALBUMS = 10;
+        MAX_ALBUMS = 5;
       }
     }
 
