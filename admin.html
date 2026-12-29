@@ -530,7 +530,7 @@
 
       if (!error && data) {
         // กรณีมีชื่อในตาราง user_quotas: ใช้ค่าตามที่เรากำหนดในตาราง
-        MAX_ALBUMS = (typeof data.max_albums === 'number') ? data.max_albums : 5;
+        MAX_ALBUMS = (typeof data.max_albums === 'number') ? data.max_albums : 3;
 
         if (data.expires_at) {
           startAccountCountdown(new Date(data.expires_at));
@@ -539,7 +539,7 @@
         }
       } else {
         // กรณีไม่มีชื่อในตาราง user_quotas: ได้โควตา 5 งาน + นับถอยหลัง 3 วันจากวันที่สมัครครั้งแรก
-        MAX_ALBUMS = 5;
+        MAX_ALBUMS = 3;
         const createdAt = currentUser.created_at ? new Date(currentUser.created_at) : new Date();
         const trialExpireDate = new Date(createdAt.getTime() + (3 * 24 * 60 * 60 * 1000));
         startAccountCountdown(trialExpireDate);
