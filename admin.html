@@ -392,6 +392,12 @@
           if (updateErr) throw updateErr;
           status.textContent = `✅ แก้ไขอัลบั้มสำเร็จ! ${photoCount > 0 ? `(พบ ${photoCount} รูป)` : ''}`;
         } else {
+          const MAX_ALBUMS = 10; // เปลี่ยนตัวเลขโควตาได้ตามต้องการ
+        if (allAlbumsCache.length >= MAX_ALBUMS) {
+          alert(`คุณสร้างอัลบั้มครบโควตาแล้ว (${MAX_ALBUMS} งาน)\nกรุณาลบงานเก่าที่หมดอายุแล้วก่อนสร้างงานใหม่ครับ`);
+          status.textContent = '';
+          return;
+        }
           const { error: insertErr } = await sb.from('albums').insert({
           slug,
           owner_id: currentUser.id,
