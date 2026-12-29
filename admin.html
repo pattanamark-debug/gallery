@@ -80,41 +80,60 @@
           <span>➕ สร้างอัลบั้มใหม่</span>
         </h2>
 
-        <form id="albumForm" onsubmit="handleCreateAlbum(event)" class="space-y-4">
+<form id="albumForm" onsubmit="handleCreateAlbum(event)" class="space-y-4">
+          <!-- การ์ดหน้าปกสไตล์ Google Photos (กด + เพื่อเลือกรูป 1 ภาพ) -->
+          <div class="relative w-full aspect-[16/9] sm:aspect-[21/9] rounded-2xl bg-slate-950 border border-slate-700 overflow-hidden group cursor-pointer"
+               onclick="document.getElementById('coverFiles').click()">
+            <img id="coverHeroPreview" class="hidden w-full h-full object-cover" alt="ภาพปกอัลบั้ม">
+            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent"></div>
+
+            <!-- ปุ่ม + มุมขวาบนสำหรับเพิ่ม/เปลี่ยนภาพปก -->
+            <button type="button"
+                    class="absolute top-3 right-3 w-10 h-10 rounded-full bg-black/60 hover:bg-emerald-600 text-white border border-white/25 backdrop-blur-sm flex items-center justify-center text-xl font-light transition"
+                    title="เลือกภาพปก (1 ภาพ)">
+              +
+            </button>
+
+            <!-- ข้อความชื่องานที่วางซ้อนด้านล่างของภาพปก (พิมพ์แล้วเห็นทันที) -->
+            <div class="absolute bottom-0 left-0 right-0 p-4 sm:p-5 pointer-events-none">
+              <div id="coverTitlePreview" class="text-xl sm:text-2xl font-bold text-white drop-shadow truncate">
+                ชื่ออัลบั้มของคุณ
+              </div>
+              <div id="coverSubPreview" class="text-xs sm:text-sm text-slate-200/90 drop-shadow truncate mt-0.5">
+                กดปุ่ม + มุมขวาบน เพื่อเลือกภาพปก (1 ภาพ)
+              </div>
+            </div>
+          </div>
+
+          <input id="coverFiles" type="file" accept="image/*" class="hidden" onchange="previewCovers()">
+
+          <!-- ช่องกรอกชื่องาน และคำบรรยาย -->
           <div class="grid sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs text-slate-300 mb-1">ชื่ออัลบั้ม (Title) *</label>
-              <input id="title" required type="text" placeholder="เช่น งานแต่งคุณนัท & คุณแนน" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-sm">
+              <input id="title" required type="text" placeholder="เช่น งานแต่งคุณนัท & คุณแนน"
+                     oninput="updateCoverTextPreview()"
+                     class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-sm">
             </div>
-            <div>
-              <label class="block text-xs text-slate-300 mb-1">ชื่อลิงก์สั้น (Slug) *</label>
-              <input id="slug" required type="text" placeholder="เช่น nut-nan-2026" pattern="[a-zA-Z0-9\-]+" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-sm">
-              <p class="text-[11px] text-slate-500 mt-1">ใช้ตัวอักษรอังกฤษ ตัวเลข หรือขีดกลาง (-) เท่านั้น</p>
-            </div>
-          </div>
-
-          <div class="grid sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs text-slate-300 mb-1">คำบรรยาย / วันที่ / เครดิต</label>
-              <input id="subtitle" type="text" placeholder="เช่น 18 ธ.ค. 2569 | Markphoto" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-sm">
-            </div>
-            <div>
-              <label class="block text-xs text-slate-300 mb-1">ลิงก์ หรือ ID โฟลเดอร์ Google Drive *</label>
-              <input id="driveInput" required type="text" placeholder="วางลิงก์โฟลเดอร์ Drive หรือ Folder ID" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-sm">
+              <input id="subtitle" type="text" placeholder="เช่น 18 ธ.ค. 2569 | Markphoto"
+                     oninput="updateCoverTextPreview()"
+                     class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-sm">
             </div>
           </div>
 
-          <!-- อัปโหลดรูปปกจากในเครื่อง -->
+          <!-- ช่องวางลิงก์ Google Drive -->
           <div>
-            <label class="block text-xs text-slate-300 mb-1.5">อัปโหลดรูปปกจากเครื่อง (เลือกได้ 1–8 รูป)</label>
-            <input id="coverFiles" type="file" accept="image/*" multiple onchange="previewCovers()" class="block w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-medium file:bg-emerald-500/20 file:text-emerald-300 hover:file:bg-emerald-500/30 cursor-pointer bg-slate-950 border border-slate-700 rounded-xl p-1.5">
-            <div id="coverPreview" class="grid grid-cols-4 sm:grid-cols-8 gap-2 mt-3 hidden"></div>
+            <label class="block text-xs text-slate-300 mb-1">ลิงก์ หรือ ID โฟลเดอร์ Google Drive *</label>
+            <input id="driveInput" required type="text" placeholder="วางลิงก์โฟลเดอร์ Drive หรือ Folder ID"
+                   class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-sm">
           </div>
 
           <div id="formStatus" class="text-xs hidden"></div>
 
           <button id="submitBtn" type="submit" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-sm transition flex items-center justify-center gap-2">
-            <span>บันทึก & สร้างลิงก์อัลบั้ม</span>
+            <span>สร้างลิงก์อัลบั้ม</span>
           </button>
         </form>
       </div>
@@ -228,19 +247,25 @@
       return match ? match[1] : trimmed;
     }
 
-    // แสดงตัวอย่างรูปปกที่เลือกจากเครื่อง
+    // อัปเดตข้อความบนการ์ดภาพปกแบบเรียลไทม์
+    function updateCoverTextPreview() {
+      const t = document.getElementById('title').value.trim();
+      const s = document.getElementById('subtitle').value.trim();
+      document.getElementById('coverTitlePreview').textContent = t || 'ชื่ออัลบั้มของคุณ';
+      document.getElementById('coverSubPreview').textContent = s || 'กดปุ่ม + มุมขวาบน เพื่อเลือกภาพปก (1 ภาพ)';
+    }
+
+    // แสดงตัวอย่างภาพปก 1 ภาพบนการ์ดด้านบน
     function previewCovers() {
-      const files = Array.from(document.getElementById('coverFiles').files).slice(0, 8);
-      const wrap = document.getElementById('coverPreview');
-      wrap.innerHTML = '';
-      if (!files.length) return wrap.classList.add('hidden');
-      wrap.classList.remove('hidden');
-      files.forEach(file => {
-        const img = document.createElement('img');
-        img.src = URL.createObjectURL(file);
-        img.className = 'w-full aspect-square object-cover rounded-lg border border-slate-700';
-        wrap.appendChild(img);
-      });
+      const file = document.getElementById('coverFiles').files[0];
+      const img = document.getElementById('coverHeroPreview');
+      if (!file) {
+        img.classList.add('hidden');
+        img.src = '';
+        return;
+      }
+      img.src = URL.createObjectURL(file);
+      img.classList.remove('hidden');
     }
 
     // ฟังก์ชันนับจำนวนรูปทั้งหมดในโฟลเดอร์ Google Drive
@@ -270,7 +295,12 @@
       return total;
     }
 
-    // อัปโหลดรูปปกขึ้น Supabase Storage + นับรูปจาก Drive + บันทึกข้อมูลอัลบั้ม
+    // สุ่มสร้างชื่อลิงก์สั้น (Slug) อัตโนมัติ 8 ตัวอักษร
+    function generateShortSlug() {
+      return Math.random().toString(36).substring(2, 10);
+    }
+
+    // อัปโหลดรูปปก 1 ภาพขึ้น Supabase Storage + นับรูปจาก Drive + บันทึกข้อมูลอัลบั้ม
     async function handleCreateAlbum(e) {
       e.preventDefault();
       if (!currentUser) return;
@@ -278,10 +308,10 @@
       const btn = document.getElementById('submitBtn');
       const status = document.getElementById('formStatus');
       const title = document.getElementById('title').value.trim();
-      const slug = document.getElementById('slug').value.trim().toLowerCase();
+      const slug = generateShortSlug();
       const subtitle = document.getElementById('subtitle').value.trim();
       const driveFolderId = extractFolderId(document.getElementById('driveInput').value);
-      const files = Array.from(document.getElementById('coverFiles').files).slice(0, 8);
+      const file = document.getElementById('coverFiles').files[0];
 
       btn.disabled = true;
       btn.classList.add('opacity-60');
@@ -290,11 +320,10 @@
 
       try {
         const coverUrls = [];
-        for (let i = 0; i < files.length; i++) {
-          const file = files[i];
+        if (file) {
           const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
-          const filePath = `${currentUser.id}/${slug}/${Date.now()}_${i}.${ext}`;
-          status.textContent = `กำลังอัปโหลดรูปปก (${i + 1}/${files.length})...`;
+          const filePath = `${currentUser.id}/${slug}/${Date.now()}.${ext}`;
+          status.textContent = 'กำลังอัปโหลดรูปปก...';
 
           const { error: uploadErr } = await sb.storage
             .from(BUCKET_NAME)
@@ -323,7 +352,8 @@
         status.className = 'text-xs text-emerald-400';
         status.textContent = `✅ สร้างอัลบั้มสำเร็จ! ${photoCount > 0 ? `(พบ ${photoCount} รูป)` : ''}`;
         document.getElementById('albumForm').reset();
-        document.getElementById('coverPreview').classList.add('hidden');
+        previewCovers();
+        updateCoverTextPreview();
         loadAlbums();
       } catch (err) {
         status.className = 'text-xs text-rose-400';
