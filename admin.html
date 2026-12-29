@@ -515,6 +515,7 @@
     }
 
     // ดึงโควตาและวันหมดอายุบัญชีจากตาราง user_quotas
+    // (ถ้าไม่มีชื่อ จะได้โควตาเริ่มต้น 5 งาน และนับถอยหลัง 3 วันนับจากวันที่ล็อกอินครั้งแรก)
     async function loadUserQuota() {
       if (!currentUser || !currentUser.email) return;
       const badge = document.getElementById('accountExpireBadge');
@@ -528,6 +529,7 @@
         .maybeSingle();
 
       if (!error && data) {
+        // กรณีมีชื่อในตาราง user_quotas: ใช้ค่าตามที่เรากำหนดในตาราง
         MAX_ALBUMS = (typeof data.max_albums === 'number') ? data.max_albums : 5;
 
         if (data.expires_at) {
@@ -536,14 +538,11 @@
           badge.classList.add('hidden');
         }
       } else {
-        // ไม่มีชื่อในตาราง user_quotas = ไม่อนุญาตให้ใช้งานและสร้างงาน
-        MAX_ALBUMS = 0;
-        accountExpired = true;
-        if (badge) {
-          badge.classList.remove('hidden');
-          badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-medium bg-rose-500/20 text-rose-300 border border-rose-500/40 shrink-0';
-          badge.textContent = 'ยังไม่ได้รับสิทธิ์';
-        }
+        // กรณีไม่มีชื่อในตาราง user_quotas: ได้โควตา 5 งาน + นับถอยหลัง 3 วันจากวันที่สมัครครั้งแรก
+        MAX_ALBUMS = 5;
+        const createdAt = currentUser.created_at ? new Date(currentUser.created_at) : new Date();
+        const trialExpireDate = new Date(createdAt.getTime() + (3 * 24 * 60 * 60 * 1000));
+        startAccountCountdown(trialExpireDate);
       }
     }
 
