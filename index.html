@@ -664,6 +664,7 @@
           alert('ไม่พบข้อมูลอัลบั้มนี้ หรือลิงก์อาจถูกลบไปแล้วครับ');
           return;
         }
+        sbClient.rpc('increment_album_views', { album_slug: albumSlug }).then();
 
         // ดึงชื่อ, คำบรรยาย และ ID โฟลเดอร์ Drive จากตาราง albums
         currentTitle = album.title || '';
