@@ -669,6 +669,22 @@
         // ดึงชื่อ, คำบรรยาย และ ID โฟลเดอร์ Drive จากตาราง albums
         currentTitle = album.title || '';
         currentSubtitle = album.subtitle || '';
+        // ดึงชื่อ, คำบรรยาย และ ID โฟลเดอร์ Drive จากตาราง albums
+        currentTitle = album.title || '';
+        currentSubtitle = album.subtitle || '';
+
+        // แสดงภาพปกที่อัปโหลดไว้ (cover_urls) เป็นพื้นหลังส่วนหัว
+        if (album.cover_urls && album.cover_urls.length > 0) {
+          const heroUrl = album.cover_urls[0];
+          const headerEl = document.getElementById('albumHeader') || document.querySelector('header');
+          if (headerEl) {
+            headerEl.style.backgroundImage = `linear-gradient(to bottom, rgba(2,6,23,0.45), rgba(2,6,23,0.95)), url('${heroUrl}')`;
+            headerEl.style.backgroundSize = 'cover';
+            headerEl.style.backgroundPosition = 'center';
+            headerEl.style.borderRadius = '16px';
+            headerEl.style.padding = '36px 20px 24px';
+          }
+        }
         
 // รองรับกรณีในตารางใช้ชื่อคอลัมน์ต่างกัน
         const driveId = album.drive_folder_id || album.folder_id || album.drive_id;
