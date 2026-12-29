@@ -299,7 +299,7 @@
       }
     }
 
-    // โหลดรายการอัลบั้มของช่างภาพคนนี้
+// โหลดรายการอัลบั้มของช่างภาพคนนี้
     async function loadAlbums() {
       const wrap = document.getElementById('albumsList');
       const { data, error } = await sb
@@ -317,9 +317,21 @@
         return;
       }
 
-      wrap.innerHTML = data.map(a => {
+      wrap.innerHTML = data.map((a, idx) => {
         const shareUrl = `${GALLERY_BASE_URL}?a=${encodeURIComponent(a.slug)}`;
         const thumb = (a.cover_urls && a.cover_urls[0]) ? a.cover_urls[0] : '';
+        
+        // ลำดับงาน (เช่น #1, #2, ...)
+        const orderNum = data.length - idx;
+
+        // แปลงวันที่และเวลาเป็นรูปแบบย่อ (เช่น 22 ธ.ค. 69 17:43)
+        const d = a.created_at ? new Date(a.created_at) : null;
+        const dateStr = d
+          ? `${d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' })} ${d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false })}`
+          : '';
+
+        const photoBadge = a.photo_count > 0 ? `${a.photo_count} รูป` : 'รออัปเดตจำนวน';
+
         return `
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-950 border border-slate-800">
             <div class="flex items-center gap-3 min-w-0">
@@ -328,12 +340,21 @@
                 : `<div class="w-14 h-14 rounded-lg bg-slate-800 flex items-center justify-center text-slate-500 text-xs shrink-0">ไม่มีปก</div>`
               }
               <div class="min-w-0">
-                <div class="font-medium text-slate-100 truncate">${a.title}</div>
-                <div class="text-xs text-slate-400 truncate">${a.subtitle || '—'}</div>
-                <div class="text-[11px] text-emerald-400 truncate">?a=${a.slug} • ปก ${a.cover_urls?.length || 0} รูป</div>
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-xs font-semibold text-slate-500 shrink-0">#${orderNum}</span>
+                  <span class="font-medium text-slate-100 truncate">${a.title}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[11px] font-medium shrink-0">${photoBadge}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] mt-1">
+                  ${dateStr ? `<span class="text-slate-400">อัปเดต: ${dateStr}</span><span class="text-slate-600">•</span>` : ''}
+                  <span class="text-emerald-400">?a=${a.slug}</span>
+                  <span class="text-slate-600">•</span>
+                  <span class="text-sky-400">👁️ ${a.views || 0} ครั้ง</span>
+                </div>
               </div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
+              <a href="${shareUrl}" target="_blank" class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-xs transition">เปิดดู</a>
               <button onclick="copyLink('${shareUrl}')" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs transition">คัดลอกลิงก์</button>
               <button onclick="deleteAlbum('${a.id}')" class="px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 text-xs transition">ลบ</button>
             </div>
