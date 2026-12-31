@@ -2207,12 +2207,16 @@ function updateLightboxContent() {
       const touchArea = document.getElementById('lbTouchArea');
       let touchStartX = 0, touchStartY = 0;
       touchArea.addEventListener('touchstart', e => {
+        // ถ้ากำลังซูมอยู่ ไม่ต้องเก็บค่าเริ่มต้นการปัดเปลี่ยนรูป
+        if (typeof lbScale !== 'undefined' && lbScale > 1) return;
         if (e.touches.length === 1) {
           touchStartX = e.touches[0].clientX;
           touchStartY = e.touches[0].clientY;
         }
       }, { passive: true });
       touchArea.addEventListener('touchend', e => {
+        // ถ้ากำลังซูมอยู่ ห้ามปัดเปลี่ยนรูป
+        if (typeof lbScale !== 'undefined' && lbScale > 1) return;
         if (e.changedTouches.length === 1) {
           const dx = e.changedTouches[0].clientX - touchStartX;
           const dy = e.changedTouches[0].clientY - touchStartY;
