@@ -1044,6 +1044,41 @@
     }
 
     init();
+    function showToast(message) {
+      let toast = document.getElementById('copyToast');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'copyToast';
+        toast.style.cssText = 'position:fixed; top:20px; left:50%; transform:translateX(-50%); z-index:9999; background:#10b981; color:#020617; font-weight:600; font-size:14px; padding:10px 20px; border-radius:12px; box-shadow:0 10px 25px rgba(0,0,0,0.4); transition:opacity 0.3s; pointer-events:none;';
+        document.body.appendChild(toast);
+      }
+      toast.textContent = message;
+      toast.style.opacity = '1';
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.style.opacity = '0';
+      }, 2000);
+    }
+
+    function copyLink(url) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url)
+          .then(() => showToast('✅ คัดลอกลิงก์เรียบร้อยแล้ว'))
+          .catch(() => fallbackCopy(url));
+      } else {
+        fallbackCopy(url);
+      }
+    }
+
+    function fallbackCopy(url) {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('✅ คัดลอกลิงก์เรียบร้อยแล้ว');
+    }
   </script>
 </body>
 </html>
