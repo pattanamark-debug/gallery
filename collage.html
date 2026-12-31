@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mark Gallery — สร้างภาพ Collage (2048px)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600&family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'Prompt', 'Kanit', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Navbar -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold">M</div>
+        <h1 class="font-semibold text-base sm:text-lg">Mark Gallery <span class="text-xs font-normal text-emerald-400">Collage 2048px</span></h1>
+      </div>
+      <a href="admin.html" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs transition">
+        ← กลับหน้าหลังบ้าน
+      </a>
+    </div>
+  </header>
+
+  <main class="max-w-6xl w-full mx-auto px-4 py-6 flex-1 grid lg:grid-cols-[340px_1fr] gap-6 items-start">
+
+    <!-- แผงควบคุมด้านซ้าย -->
+    <aside class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-5 shadow-xl">
+
+      <!-- 1. เลือกรูป -->
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <label class="text-xs font-semibold text-slate-200">1. เลือกรูปภาพ (2–6 รูป)</label>
+          <span id="photoCountLabel" class="text-[11px] text-emerald-400">0 รูป</span>
+        </div>
+        <button type="button" onclick="document.getElementById('photoInput').click()"
+          class="w-full py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border-2 border-dashed border-slate-700 hover:border-emerald-500/60 text-xs text-slate-300 transition cursor-pointer">
+          📎 แตะเพื่อเลือกรูปจากเครื่อง
+        </button>
+        <input id="photoInput" type="file" accept="image/*" multiple class="hidden" onchange="handleFiles(this.files)">
+
+        <div class="flex gap-2 mt-2">
+          <button type="button" onclick="shufflePhotos()" class="flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] transition cursor-pointer">
+            🎲 สุ่มสลับตำแหน่ง
+          </button>
+          <button type="button" onclick="clearPhotos()" class="px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 text-[11px] transition cursor-pointer">
+            ล้างรูป
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. ขนาดภาพ -->
+      <div>
+        <label class="block text-xs font-semibold text-slate-200 mb-2">2. ขนาดภาพ (ความละเอียดสูง)</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="setCanvasSize(2048, 2048, this)"
+            class="size-btn py-2 px-1 rounded-xl border-2 border-emerald-500 bg-emerald-500/10 text-center text-[11px] transition cursor-pointer">
+            <div class="font-semibold text-white">1:1</div>
+            <div class="text-[10px] text-emerald-300">2048×2048</div>
+          </button>
+          <button type="button" onclick="setCanvasSize(1356, 2048, this)"
+            class="size-btn py-2 px-1 rounded-xl border border-slate-700 bg-slate-950 text-center text-[11px] transition cursor-pointer">
+            <div class="font-semibold text-white">แนวตั้ง</div>
+            <div class="text-[10px] text-slate-400">1356×2048</div>
+          </button>
+          <button type="button" onclick="setCanvasSize(2048, 1400, this)"
+            class="size-btn py-2 px-1 rounded-xl border border-slate-700 bg-slate-950 text-center text-[11px] transition cursor-pointer">
+            <div class="font-semibold text-white">แนวนอน</div>
+            <div class="text-[10px] text-slate-400">2048×1400</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. เลย์เอาต์ & ขอบ -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-semibold text-slate-200">3. เลย์เอาต์</label>
+          <button type="button" onclick="nextLayout()" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 cursor-pointer">
+            ↻ สลับแบบเลย์เอาต์
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="flex justify-between text-[11px] text-slate-400 mb-1">
+              <span>ขอบ / ช่องว่าง</span>
+              <span id="gapVal">24px</span>
+            </label>
+            <input id="gapRange" type="range" min="0" max="80" value="24" oninput="updateRangeLabels(); renderCollage();" class="w-full accent-emerald-500">
+          </div>
+          <div>
+            <label class="flex justify-between text-[11px] text-slate-400 mb-1">
+              <span>มุมโค้ง</span>
+              <span id="radiusVal">0px</span>
+            </label>
+            <input id="radiusRange" type="range" min="0" max="60" value="0" oninput="updateRangeLabels(); renderCollage();" class="w-full accent-emerald-500">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1.5">สีพื้นหลัง / ขอบ</label>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="setBgColor('#ffffff')" class="w-7 h-7 rounded-lg bg-white border border-slate-600 cursor-pointer" title="สีขาว"></button>
+            <button type="button" onclick="setBgColor('#000000')" class="w-7 h-7 rounded-lg bg-black border border-slate-600 cursor-pointer" title="สีดำ"></button>
+            <button type="button" onclick="setBgColor('#f5f0e6')" class="w-7 h-7 rounded-lg bg-[#f5f0e6] border border-slate-600 cursor-pointer" title="ครีมอุ่น"></button>
+            <input id="bgColorPicker" type="color" value="#ffffff" onchange="renderCollage()" class="w-7 h-7 rounded bg-transparent border-0 cursor-pointer">
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. โลโก้ / ลายน้ำ -->
+      <div class="border-t border-slate-800 pt-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-semibold text-slate-200">4. โลโก้ / ลายน้ำ (PNG)</label>
+          <button type="button" onclick="clearLogo()" class="text-[10px] text-slate-400 hover:text-rose-300 cursor-pointer">เอาออก</button>
+        </div>
+        <button type="button" onclick="document.getElementById('logoInput').click()"
+          class="w-full py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-300 transition cursor-pointer">
+          🖼️ เลือกไฟล์โลโก้ (ถ้ามี)
+        </button>
+        <input id="logoInput" type="file" accept="image/*" class="hidden" onchange="handleLogo(this.files[0])">
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">ตำแหน่งโลโก้</label>
+            <select id="logoPos" onchange="renderCollage()" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-200">
+              <option value="bc" selected>ล่างกลาง</option>
+              <option value="br">ล่างขวา</option>
+              <option value="bl">ล่างซ้าย</option>
+              <option value="tr">บนขวา</option>
+              <option value="tl">บนซ้าย</option>
+            </select>
+          </div>
+          <div>
+            <label class="flex justify-between text-[11px] text-slate-400 mb-1">
+              <span>ขนาดโลโก้</span>
+              <span id="logoSizeVal">18%</span>
+            </label>
+            <input id="logoSize" type="range" min="8" max="40" value="18" oninput="updateRangeLabels(); renderCollage();" class="w-full accent-emerald-500">
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. ปุ่มดาวน์โหลด -->
+      <button type="button" onclick="downloadCollage()"
+        class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition cursor-pointer shadow-lg shadow-emerald-500/20">
+        ⬇️ ดาวน์โหลดภาพ Collage (.jpg)
+      </button>
+
+    </aside>
+
+    <!-- พื้นที่แสดงตัวอย่าง Canvas ด้านขวา -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-center min-h-[420px] shadow-xl">
+      <div class="w-full flex items-center justify-between mb-3 text-xs text-slate-400">
+        <span>ตัวอย่างภาพจริง (ย่อแสดงผล)</span>
+        <span id="dimLabel" class="text-slate-300 font-medium">2048 × 2048 px</span>
+      </div>
+      <div class="w-full flex items-center justify-center bg-slate-950 border border-slate-800 rounded-xl p-3 overflow-hidden">
+        <canvas id="collageCanvas" width="2048" height="2048" class="max-w-full max-h-[72vh] w-auto h-auto rounded shadow-2xl bg-white"></canvas>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const canvas = document.getElementById('collageCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let canvasW = 2048;
+    let canvasH = 2048;
+    let images = [];      // [{ img: HTMLImageElement }]
+    let logoImg = null;
+    let layoutVariant = 0;
+
+    function updateRangeLabels() {
+      document.getElementById('gapVal').textContent = document.getElementById('gapRange').value + 'px';
+      document.getElementById('radiusVal').textContent = document.getElementById('radiusRange').value + 'px';
+      document.getElementById('logoSizeVal').textContent = document.getElementById('logoSize').value + '%';
+    }
+
+    function setBgColor(hex) {
+      document.getElementById('bgColorPicker').value = hex;
+      renderCollage();
+    }
+
+    function setCanvasSize(w, h, btnEl) {
+      canvasW = w;
+      canvasH = h;
+      canvas.width = w;
+      canvas.height = h;
+      document.getElementById('dimLabel').textContent = `${w} × ${h} px`;
+
+      document.querySelectorAll('.size-btn').forEach(b => {
+        b.classList.remove('border-2', 'border-emerald-500', 'bg-emerald-500/10');
+        b.classList.add('border', 'border-slate-700', 'bg-slate-950');
+      });
+      btnEl.classList.remove('border', 'border-slate-700', 'bg-slate-950');
+      btnEl.classList.add('border-2', 'border-emerald-500', 'bg-emerald-500/10');
+
+      renderCollage();
+    }
+
+    function nextLayout() {
+      layoutVariant++;
+      renderCollage();
+    }
+
+    function handleFiles(fileList) {
+      const files = Array.from(fileList || []).slice(0, 6);
+      if (!files.length) return;
+
+      let loaded = 0;
+      const newImgs = [];
+      files.forEach((file, idx) => {
+        const img = new Image();
+        img.onload = () => {
+          newImgs[idx] = { img };
+          loaded++;
+          if (loaded === files.length) {
+            images = newImgs.filter(Boolean);
+            document.getElementById('photoCountLabel').textContent = `${images.length} รูป`;
+            layoutVariant = 0;
+            renderCollage();
+          }
+        };
+        img.src = URL.createObjectURL(file);
+      });
+    }
+
+    function shufflePhotos() {
+      if (images.length < 2) return;
+      for (let i = images.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [images[i], images[j]] = [images[j], images[i]];
+      }
+      renderCollage();
+    }
+
+    function clearPhotos() {
+      images = [];
+      document.getElementById('photoInput').value = '';
+      document.getElementById('photoCountLabel').textContent = '0 รูป';
+      renderCollage();
+    }
+
+    function handleLogo(file) {
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => {
+        logoImg = img;
+        renderCollage();
+      };
+      img.src = URL.createObjectURL(file);
+    }
+
+    function clearLogo() {
+      logoImg = null;
+      document.getElementById('logoInput').value = '';
+      renderCollage();
+    }
+
+    // คำนวณช่องวางรูป [x, y, w, h] ตามจำนวนรูปและแบบเลย์เอาต์
+    function getSlots(count, W, H, gap, variant) {
+      const iw = W - gap * 2;
+      const ih = H - gap * 2;
+      const slots = [];
+
+      if (count === 1) {
+        slots.push([gap, gap, iw, ih]);
+      } else if (count === 2) {
+        const v = variant % 2;
+        if (v === 0) {
+          const cw = (iw - gap) / 2;
+          slots.push([gap, gap, cw, ih], [gap + cw + gap, gap, cw, ih]);
+        } else {
+          const ch = (ih - gap) / 2;
+          slots.push([gap, gap, iw, ch], [gap, gap + ch + gap, iw, ch]);
+        }
+      } else if (count === 3) {
+        const v = variant % 3;
+        if (v === 0) {
+          // บนใหญ่ 1 ล่างเล็ก 2
+          const h1 = ih * 0.58 - gap / 2;
+          const h2 = ih - h1 - gap;
+          const cw = (iw - gap) / 2;
+          slots.push([gap, gap, iw, h1], [gap, gap + h1 + gap, cw, h2], [gap + cw + gap, gap + h1 + gap, cw, h2]);
+        } else if (v === 1) {
+          // ซ้ายใหญ่ 1 ขวาเล็ก 2
+          const w1 = iw * 0.58 - gap / 2;
+          const w2 = iw - w1 - gap;
+          const ch = (ih - gap) / 2;
+          slots.push([gap, gap, w1, ih], [gap + w1 + gap, gap, w2, ch], [gap + w1 + gap, gap + ch + gap, w2, ch]);
+        } else {
+          // แบ่ง 3 คอลัมน์
+          const cw = (iw - gap * 2) / 3;
+          slots.push([gap, gap, cw, ih], [gap + cw + gap, gap, cw, ih], [gap + (cw + gap) * 2, gap, cw, ih]);
+        }
+      } else if (count === 4) {
+        const v = variant % 3;
+        if (v === 0) {
+          // ตาราง 2x2
+          const cw = (iw - gap) / 2;
+          const ch = (ih - gap) / 2;
+          slots.push(
+            [gap, gap, cw, ch],
+            [gap + cw + gap, gap, cw, ch],
+            [gap, gap + ch + gap, cw, ch],
+            [gap + cw + gap, gap + ch + gap, cw, ch]
+          );
+        } else if (v === 1) {
+          // บนใหญ่ 1 ล่าง 3
+          const h1 = ih * 0.55 - gap / 2;
+          const h2 = ih - h1 - gap;
+          const cw = (iw - gap * 2) / 3;
+          slots.push([gap, gap, iw, h1]);
+          for (let i = 0; i < 3; i++) slots.push([gap + i * (cw + gap), gap + h1 + gap, cw, h2]);
+        } else {
+          // ซ้ายใหญ่ 1 ขวา 3
+          const w1 = iw * 0.55 - gap / 2;
+          const w2 = iw - w1 - gap;
+          const ch = (ih - gap * 2) / 3;
+          slots.push([gap, gap, w1, ih]);
+          for (let i = 0; i < 3; i++) slots.push([gap + w1 + gap, gap + i * (ch + gap), w2, ch]);
+        }
+      } else if (count === 5) {
+        const h1 = ih * 0.55 - gap / 2;
+        const h2 = ih - h1 - gap;
+        const cw1 = (iw - gap) / 2;
+        const cw2 = (iw - gap * 2) / 3;
+        slots.push([gap, gap, cw1, h1], [gap + cw1 + gap, gap, cw1, h1]);
+        for (let i = 0; i < 3; i++) slots.push([gap + i * (cw2 + gap), gap + h1 + gap, cw2, h2]);
+      } else {
+        // 6 รูป (2 แถว x 3 คอลัมน์ หรือ 3 แถว x 2 คอลัมน์)
+        const v = variant % 2;
+        const cols = (v === 0) ? 2 : 3;
+        const rows = (v === 0) ? 3 : 2;
+        const cw = (iw - gap * (cols - 1)) / cols;
+        const ch = (ih - gap * (rows - 1)) / rows;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            slots.push([gap + c * (cw + gap), gap + r * (ch + gap), cw, ch]);
+          }
+        }
+      }
+      return slots;
+    }
+
+    // วาดรูปแบบ cover (ครอปกลางให้เต็มกรอบไม่ยืด)
+    function drawImageCover(img, x, y, w, h, radius) {
+      ctx.save();
+      ctx.beginPath();
+      if (radius > 0 && ctx.roundRect) {
+        ctx.roundRect(x, y, w, h, radius);
+      } else {
+        ctx.rect(x, y, w, h);
+      }
+      ctx.clip();
+
+      const imgRatio = img.width / img.height;
+      const boxRatio = w / h;
+      let sx = 0, sy = 0, sw = img.width, sh = img.height;
+
+      if (imgRatio > boxRatio) {
+        sw = img.height * boxRatio;
+        sx = (img.width - sw) / 2;
+      } else {
+        sh = img.width / boxRatio;
+        sy = (img.height - sh) / 2;
+      }
+
+      ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+      ctx.restore();
+    }
+
+    function renderCollage() {
+      const gap = parseInt(document.getElementById('gapRange').value, 10) || 0;
+      const radius = parseInt(document.getElementById('radiusRange').value, 10) || 0;
+      const bgColor = document.getElementById('bgColorPicker').value || '#ffffff';
+
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, canvasW, canvasH);
+
+      if (!images.length) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 56px Prompt, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('เลือกรูปทางซ้าย 2–6 รูป เพื่อเริ่มจัด Collage', canvasW / 2, canvasH / 2);
+        return;
+      }
+
+      const slots = getSlots(images.length, canvasW, canvasH, gap, layoutVariant);
+      slots.forEach(([x, y, w, h], i) => {
+        if (images[i]) drawImageCover(images[i].img, x, y, w, h, radius);
+      });
+
+      // วาดโลโก้ / ลายน้ำถ้ามี
+      if (logoImg) {
+        const sizePct = (parseInt(document.getElementById('logoSize').value, 10) || 18) / 100;
+        const lw = Math.min(canvasW, canvasH) * sizePct;
+        const lh = lw * (logoImg.height / logoImg.width);
+        const pad = Math.max(gap, 40);
+        const pos = document.getElementById('logoPos').value;
+
+        let lx = (canvasW - lw) / 2;
+        let ly = canvasH - lh - pad;
+
+        if (pos === 'br') { lx = canvasW - lw - pad; ly = canvasH - lh - pad; }
+        else if (pos === 'bl') { lx = pad; ly = canvasH - lh - pad; }
+        else if (pos === 'tr') { lx = canvasW - lw - pad; ly = pad; }
+        else if (pos === 'tl') { lx = pad; ly = pad; }
+
+        ctx.drawImage(logoImg, lx, ly, lw, lh);
+      }
+    }
+
+    function downloadCollage() {
+      if (!images.length) return alert('กรุณาเลือกรูปก่อนดาวน์โหลดครับ');
+      canvas.toBlob((blob) => {
+        if (!blob) return alert('สร้างไฟล์ไม่สำเร็จ');
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `markgallery-collage-${canvasW}x${canvasH}-${Date.now()}.jpg`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }, 'image/jpeg', 0.92);
+    }
+
+    renderCollage();
+  </script>
+</body>
+</html>
