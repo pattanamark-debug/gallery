@@ -53,13 +53,18 @@
       pointer-events: auto;
     }
     #lbImage {
-    transition: transform 0.25s ease;
-    transform-origin: center center;
-    }
-    #lbImage.zoomed {
-    transform: scale(2.2);
-    cursor: grab;
-    }
+  transition: transform 0.2s ease-out;
+  transform-origin: center center;
+  touch-action: none;
+  user-select: none;
+}
+#lbImage.dragging {
+  transition: none; /* ตอนกำลังลากนิ้ว จะได้ไม่หน่วง */
+  cursor: grabbing;
+}
+#lbImage.zoomed {
+  cursor: grab;
+}
   </style>
 </head>
 <body class="bg-slate-950 text-white min-h-screen flex flex-col">
@@ -2459,30 +2464,113 @@ function updateLightboxContent() {
       btn.disabled = false;
     }
     let isLbZoomed = false;
+let lbScale = 1;
+let lbPosX = 0, lbPosY = 0;
+let lbStartX = 0, lbStartY = 0;
+let isLbDragging = false;
+const LB_ZOOM_SCALE = 2.5; // ปรับระดับการขยายตรงนี้ได้ (เช่น 2.5 หรือ 3)
+
+function applyLbTransform() {
+  const img = document.getElementById('lbImage');
+  if (!img) return;
+  img.style.transform = `translate(${lbPosX}px, ${lbPosY}px) scale(${lbScale})`;
+  img.classList.toggle('zoomed', lbScale > 1);
+}
 
 function toggleLbZoom(e) {
   if (e) e.stopPropagation();
-  const img = document.getElementById('lbImage');
   const icon = document.getElementById('lbZoomIcon');
-  if (!img) return;
-
   isLbZoomed = !isLbZoomed;
+
   if (isLbZoomed) {
-    img.classList.add('zoomed');
+    lbScale = LB_ZOOM_SCALE;
+    lbPosX = 0;
+    lbPosY = 0;
     if (icon) icon.textContent = '🔎';
   } else {
-    img.classList.remove('zoomed');
+    lbScale = 1;
+    lbPosX = 0;
+    lbPosY = 0;
     if (icon) icon.textContent = '🔍';
   }
+  applyLbTransform();
 }
 
 function resetLbZoom() {
   isLbZoomed = false;
+  lbScale = 1;
+  lbPosX = 0;
+  lbPosY = 0;
+  isLbDragging = false;
   const img = document.getElementById('lbImage');
   const icon = document.getElementById('lbZoomIcon');
-  if (img) img.classList.remove('zoomed');
+  if (img) {
+    img.style.transform = '';
+    img.classList.remove('zoomed', 'dragging');
+  }
   if (icon) icon.textContent = '🔍';
 }
+
+// ระบบใช้นิ้ว / เมาส์ ลากเลื่อนดูมุมที่ต้องการตอนซูมอยู่
+(function initLbPan() {
+  const getImg = () => document.getElementById('lbImage');
+
+  function startDrag(x, y) {
+    if (lbScale <= 1) return;
+    isLbDragging = true;
+    lbStartX = x - lbPosX;
+    lbStartY = y - lbPosY;
+    const img = getImg();
+    if (img) img.classList.add('dragging');
+  }
+
+  function moveDrag(x, y) {
+    if (!isLbDragging || lbScale <= 1) return;
+    const img = getImg();
+    if (!img) return;
+
+    // จำกัดขอบเขตไม่ให้ลากรูปหลุดหายไปนอกจอ
+    const maxOffsetX = (img.clientWidth * (lbScale - 1)) / 2;
+    const maxOffsetY = (img.clientHeight * (lbScale - 1)) / 2;
+
+    let nextX = x - lbStartX;
+    let nextY = y - lbStartY;
+    lbPosX = Math.max(-maxOffsetX, Math.min(maxOffsetX, nextX));
+    lbPosY = Math.max(-maxOffsetY, Math.min(maxOffsetY, nextY));
+    applyLbTransform();
+  }
+
+  function endDrag() {
+    if (!isLbDragging) return;
+    isLbDragging = false;
+    const img = getImg();
+    if (img) img.classList.remove('dragging');
+  }
+
+  // รองรับเมาส์บนคอมพิวเตอร์
+  document.addEventListener('mousedown', (e) => {
+    if (e.target.id === 'lbImage' && lbScale > 1) {
+      e.preventDefault();
+      startDrag(e.clientX, e.clientY);
+    }
+  });
+  document.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY));
+  document.addEventListener('mouseup', endDrag);
+
+  // รองรับนิ้วสัมผัสบนมือถือ (Touch)
+  document.addEventListener('touchstart', (e) => {
+    if (e.target.id === 'lbImage' && lbScale > 1 && e.touches.length === 1) {
+      startDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (isLbDragging && e.touches.length === 1) {
+      e.preventDefault();
+      moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: false });
+  document.addEventListener('touchend', endDrag);
+})();
   </script>
 </body>
 </html>
