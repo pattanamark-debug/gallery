@@ -2519,9 +2519,40 @@ function resetLbZoom() {
   if (icon) icon.textContent = '🔍';
 }
 
-// ระบบใช้นิ้ว / เมาส์ ลากเลื่อนดูมุมที่ต้องการตอนซูมอยู่
+// ระบบใช้นิ้ว / เมาส์ ลากเลื่อน + ถ่าง/หุบ 2 นิ้ว (Pinch-to-zoom)
 (function initLbPan() {
   const getImg = () => document.getElementById('lbImage');
+  let isPinching = false;
+  let initialPinchDist = 0;
+  let initialPinchScale = 1;
+  const MIN_SCALE = 1;
+  const MAX_SCALE = 4; // ปรับระดับซูมสูงสุดตรงนี้ได้ (เช่น 4 หรือ 5)
+
+  function getPinchDistance(touches) {
+    const dx = touches[0].clientX - touches[1].clientX;
+    const dy = touches[0].clientY - touches[1].clientY;
+    return Math.hypot(dx, dy);
+  }
+
+  function clampPosition() {
+    const img = getImg();
+    if (!img) return;
+    if (lbScale <= 1) {
+      lbPosX = 0;
+      lbPosY = 0;
+      return;
+    }
+    const maxOffsetX = (img.clientWidth * (lbScale - 1)) / 2;
+    const maxOffsetY = (img.clientHeight * (lbScale - 1)) / 2;
+    lbPosX = Math.max(-maxOffsetX, Math.min(maxOffsetX, lbPosX));
+    lbPosY = Math.max(-maxOffsetY, Math.min(maxOffsetY, lbPosY));
+  }
+
+  function syncZoomIcon() {
+    const icon = document.getElementById('lbZoomIcon');
+    isLbZoomed = lbScale > 1.05;
+    if (icon) icon.textContent = isLbZoomed ? '🔎' : '🔍';
+  }
 
   function startDrag(x, y) {
     if (lbScale <= 1) return;
@@ -2534,23 +2565,15 @@ function resetLbZoom() {
 
   function moveDrag(x, y) {
     if (!isLbDragging || lbScale <= 1) return;
-    const img = getImg();
-    if (!img) return;
-
-    // จำกัดขอบเขตไม่ให้ลากรูปหลุดหายไปนอกจอ
-    const maxOffsetX = (img.clientWidth * (lbScale - 1)) / 2;
-    const maxOffsetY = (img.clientHeight * (lbScale - 1)) / 2;
-
-    let nextX = x - lbStartX;
-    let nextY = y - lbStartY;
-    lbPosX = Math.max(-maxOffsetX, Math.min(maxOffsetX, nextX));
-    lbPosY = Math.max(-maxOffsetY, Math.min(maxOffsetY, nextY));
+    lbPosX = x - lbStartX;
+    lbPosY = y - lbStartY;
+    clampPosition();
     applyLbTransform();
   }
 
   function endDrag() {
-    if (!isLbDragging) return;
     isLbDragging = false;
+    isPinching = false;
     const img = getImg();
     if (img) img.classList.remove('dragging');
   }
@@ -2565,19 +2588,53 @@ function resetLbZoom() {
   document.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY));
   document.addEventListener('mouseup', endDrag);
 
-  // รองรับนิ้วสัมผัสบนมือถือ (Touch)
+  // รองรับนิ้วสัมผัสบนมือถือ (1 นิ้วลาก / 2 นิ้วถ่าง-หุบซูม)
   document.addEventListener('touchstart', (e) => {
-    if (e.target.id === 'lbImage' && lbScale > 1 && e.touches.length === 1) {
+    if (e.target.id !== 'lbImage') return;
+
+    if (e.touches.length === 2) {
+      // เริ่มถ่าง/หุบ 2 นิ้ว
+      isPinching = true;
+      isLbDragging = false;
+      initialPinchDist = getPinchDistance(e.touches);
+      initialPinchScale = lbScale;
+      const img = getImg();
+      if (img) img.classList.add('dragging');
+    } else if (e.touches.length === 1 && lbScale > 1) {
       startDrag(e.touches[0].clientX, e.touches[0].clientY);
     }
   }, { passive: true });
+
   document.addEventListener('touchmove', (e) => {
-    if (isLbDragging && e.touches.length === 1) {
+    if (isPinching && e.touches.length === 2) {
+      e.preventDefault();
+      const dist = getPinchDistance(e.touches);
+      if (initialPinchDist > 0) {
+        const nextScale = initialPinchScale * (dist / initialPinchDist);
+        lbScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, nextScale));
+        clampPosition();
+        applyLbTransform();
+        syncZoomIcon();
+      }
+    } else if (isLbDragging && e.touches.length === 1) {
       e.preventDefault();
       moveDrag(e.touches[0].clientX, e.touches[0].clientY);
     }
   }, { passive: false });
-  document.addEventListener('touchend', endDrag);
+
+  document.addEventListener('touchend', (e) => {
+    if (e.touches.length < 2) isPinching = false;
+    if (e.touches.length === 0) {
+      if (lbScale <= 1.05) {
+        lbScale = 1;
+        lbPosX = 0;
+        lbPosY = 0;
+        applyLbTransform();
+        syncZoomIcon();
+      }
+      endDrag();
+    }
+  });
 })();
   </script>
 </body>
