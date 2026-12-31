@@ -252,10 +252,20 @@
         </button>
       </div>
 
-      <!-- 2. ช่องทางโอนเงิน -->
+      <!-- 2. ช่องทางโอนเงิน + QR PromptPay เปลี่ยนยอดอัตโนมัติ -->
       <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 mb-4 text-center">
         <div class="text-[11px] text-slate-400 mb-1">ยอดที่ต้องโอนสำหรับแพ็กเกจ <span id="selectedPkgLabel" class="text-emerald-400 font-semibold">3 เดือน (100 งาน)</span></div>
         <div class="text-2xl font-bold text-emerald-400 mb-2"><span id="selectedPkgPrice">200</span> บาท</div>
+
+        <!-- รูป QR Code สแกนจ่าย -->
+        <div class="bg-white rounded-2xl p-2 inline-block mb-2.5 shadow-md">
+          <img id="promptpayQrImg"
+               src="https://promptpay.io/0879554102/200.png"
+               alt="QR Code พร้อมเพย์"
+               class="w-36 h-36 sm:w-40 sm:h-40 object-contain mx-auto">
+        </div>
+        <div class="text-[10px] text-slate-400 mb-2">สแกน QR ด้วยแอปธนาคาร (ยอดเงินจะขึ้นให้อัตโนมัติ)</div>
+
         <div class="flex items-center justify-center gap-2 text-xs text-slate-200 bg-slate-900 border border-slate-800 rounded-xl py-2 px-3">
           <span>พร้อมเพย์: <strong class="tracking-wider">087-955-4102</strong></span>
           <button type="button" onclick="navigator.clipboard.writeText('0879554102'); alert('คัดลอกเบอร์พร้อมเพย์ 0879554102 แล้ว');"
@@ -816,6 +826,12 @@
       document.getElementById('selectedPkgLabel').textContent = `${name} (${quota} งาน)`;
       document.getElementById('selectedPkgPrice').textContent = amount;
 
+      // อัปเดตรูป QR Code ตามยอดเงินของแพ็กเกจที่เลือก
+      const qrImg = document.getElementById('promptpayQrImg');
+      if (qrImg) {
+        qrImg.src = `https://promptpay.io/0879554102/${amount}.png`;
+      }
+
       document.querySelectorAll('.pkg-btn').forEach(b => {
         b.classList.remove('border-2', 'border-emerald-500', 'bg-emerald-500/10');
         b.classList.add('border', 'border-slate-700', 'bg-slate-950');
@@ -919,14 +935,14 @@
 
         if (insertErr) throw insertErr;
 
-        status.textContent = '✅ ส่งแจ้งโอนเรียบร้อยแล้ว! กรุณารอผู้ดูแลระบบตรวจสอบสักครู่ครับ';
-        status.className = 'text-xs text-center text-emerald-400 mb-3';
+        status.textContent = '';
+        status.classList.add('hidden');
         fileInput.value = '';
         previewSlipImage();
+        closePaymentModal();
 
-        setTimeout(() => {
-          closePaymentModal();
-        }, 2000);
+        // เด้งแจ้งเตือนชัดเจน รอให้ลูกค้ากดตกลงเอง ไม่ปิดแวปหายไป
+        alert(`✅ ส่งสลิปแจ้งโอนเรียบร้อยแล้ว!\nแพ็กเกจ: ${selectedPkg.name} (${selectedPkg.amount} บาท)\n\nกรุณารอผู้ดูแลระบบตรวจสอบสักครู่ครับ`);
       } catch (err) {
         status.textContent = '❌ ส่งไม่สำเร็จ: ' + err.message;
         status.className = 'text-xs text-center text-rose-400 mb-3';
