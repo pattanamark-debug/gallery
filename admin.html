@@ -153,12 +153,34 @@
 
       <!-- รายการอัลบั้มที่สร้างไว้ -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-lg font-semibold">อัลบั้มของคุณ</h2>
-          <button onclick="loadAlbums()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700">รีเฟรช</button>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-2">
+            <h2 class="text-lg font-semibold">อัลบั้มของคุณ</h2>
+            <span id="albumsTotalCount" class="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 hidden">0</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="albumSearchInput" type="text" oninput="onAlbumSearchChange()"
+              placeholder="🔍 ค้นหาชื่องาน..."
+              class="w-full sm:w-52 bg-slate-950 border border-slate-700 focus:border-emerald-500 outline-none rounded-lg px-3 py-1.5 text-xs sm:text-sm text-white placeholder-slate-500 transition">
+            <button onclick="loadAlbums()" class="shrink-0 text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 cursor-pointer transition">รีเฟรช</button>
+          </div>
         </div>
+
         <div id="albumsList" class="space-y-3 text-sm text-slate-400">
           กำลังโหลด...
+        </div>
+
+        <!-- แถบเปลี่ยนหน้า (ซ่อนอัตโนมัติถ้ามีไม่เกิน 20 รายการ) -->
+        <div id="albumsPagination" class="hidden flex items-center justify-between mt-5 pt-4 border-t border-slate-800 text-xs sm:text-sm">
+          <button id="btnPrevAlbumPage" onclick="changeAlbumPage(-1)"
+            class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed border border-slate-700 text-white transition cursor-pointer">
+            ❮ ก่อนหน้า
+          </button>
+          <span id="albumPageInfo" class="text-slate-300 font-medium">หน้า 1 / 1</span>
+          <button id="btnNextAlbumPage" onclick="changeAlbumPage(1)"
+            class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed border border-slate-700 text-white transition cursor-pointer">
+            ถัดไป ❯
+          </button>
         </div>
       </div>
 
@@ -727,42 +749,66 @@
       }
     }
 
-    async function loadAlbums() {
-      await loadUserQuota();
+    let albumCurrentPage = 1;
+    const ALBUMS_PER_PAGE = 20;
+
+    function onAlbumSearchChange() {
+      albumCurrentPage = 1;
+      renderAlbumsList();
+    }
+
+    function changeAlbumPage(delta) {
+      albumCurrentPage += delta;
+      renderAlbumsList();
       const wrap = document.getElementById('albumsList');
-      const { data, error } = await sb
-        .from('albums')
-        .select('*')
-        .eq('owner_id', currentUser.id)
-        .order('created_at', { ascending: false });
+      if (wrap) wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
 
-      if (error) {
-        wrap.innerHTML = `<p class="text-rose-400 text-xs">โหลดไม่สำเร็จ: ${error.message}</p>`;
+    function renderAlbumsList() {
+      const wrap = document.getElementById('albumsList');
+      const totalBadge = document.getElementById('albumsTotalCount');
+      const pagination = document.getElementById('albumsPagination');
+      const prevBtn = document.getElementById('btnPrevAlbumPage');
+      const nextBtn = document.getElementById('btnNextAlbumPage');
+      const pageInfo = document.getElementById('albumPageInfo');
+      const searchInput = document.getElementById('albumSearchInput');
+
+      const keyword = (searchInput ? searchInput.value : '').trim().toLowerCase();
+
+      // กรองตามคำค้นหา (ชื่องาน หรือ slug)
+      const filtered = keyword
+        ? allAlbumsCache.filter(a =>
+            (a.title && a.title.toLowerCase().includes(keyword)) ||
+            (a.slug && a.slug.toLowerCase().includes(keyword))
+          )
+        : allAlbumsCache;
+
+      if (totalBadge) {
+        totalBadge.textContent = `${filtered.length} งาน`;
+        totalBadge.classList.toggle('hidden', filtered.length === 0);
+      }
+
+      if (!filtered.length) {
+        wrap.innerHTML = keyword
+          ? `<p class="text-slate-500 text-xs">ไม่พบอัลบั้มที่ตรงกับ "${keyword}"</p>`
+          : `<p class="text-slate-500 text-xs">ยังไม่มีอัลบั้ม ลองสร้างงานแรกด้านบนได้เลยครับ</p>`;
+        if (pagination) pagination.classList.add('hidden');
         return;
       }
-      allAlbumsCache = data || [];
 
-      const quotaBadge = document.getElementById('albumQuotaBadge');
-      if (quotaBadge) {
-        const used = allAlbumsCache.length;
-        const left = Math.max(0, MAX_ALBUMS - used);
-        if (left === 0) {
-          quotaBadge.className = 'text-xs px-3 py-1.5 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-300';
-          quotaBadge.textContent = `สร้างไปแล้ว ${used}/${MAX_ALBUMS} (เต็มโควตาแล้ว)`;
-        } else {
-          quotaBadge.className = 'text-xs px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300';
-          quotaBadge.textContent = `สร้างไปแล้ว ${used} • เหลืออีก ${left} งาน`;
-        }
-      }
-      if (!data.length) {
-        wrap.innerHTML = `<p class="text-slate-500 text-xs">ยังไม่มีอัลบั้ม ลองสร้างงานแรกด้านบนได้เลยครับ</p>`;
-        return;
-      }
+      // คำนวณหน้า
+      const totalPages = Math.ceil(filtered.length / ALBUMS_PER_PAGE);
+      if (albumCurrentPage < 1) albumCurrentPage = 1;
+      if (albumCurrentPage > totalPages) albumCurrentPage = totalPages;
 
-      wrap.innerHTML = data.map((a, idx) => {
+      const startIdx = (albumCurrentPage - 1) * ALBUMS_PER_PAGE;
+      const pageItems = filtered.slice(startIdx, startIdx + ALBUMS_PER_PAGE);
+
+      wrap.innerHTML = pageItems.map((a) => {
         const shareUrl = `${GALLERY_BASE_URL}?a=${encodeURIComponent(a.slug)}`;
         const thumb = (a.cover_urls && a.cover_urls[0]) ? a.cover_urls[0] : '';
-        const orderNum = data.length - idx;
+        const originalIdx = allAlbumsCache.indexOf(a);
+        const orderNum = allAlbumsCache.length - originalIdx;
 
         const d = a.created_at ? new Date(a.created_at) : null;
         const dateStr = d
@@ -809,18 +855,49 @@
           </div>
         `;
       }).join('');
+
+      // อัปเดตแถบเปลี่ยนหน้า
+      if (pagination) {
+        if (totalPages > 1) {
+          pagination.classList.remove('hidden');
+          if (pageInfo) pageInfo.textContent = `หน้า ${albumCurrentPage} / ${totalPages}`;
+          if (prevBtn) prevBtn.disabled = albumCurrentPage <= 1;
+          if (nextBtn) nextBtn.disabled = albumCurrentPage >= totalPages;
+        } else {
+          pagination.classList.add('hidden');
+        }
+      }
     }
 
-    function copyLink(url) {
-      navigator.clipboard.writeText(url);
-      alert('คัดลอกลิงก์ส่งลูกค้าแล้ว:\n' + url);
-    }
+    async function loadAlbums() {
+      await loadUserQuota();
+      const wrap = document.getElementById('albumsList');
+      const { data, error } = await sb
+        .from('albums')
+        .select('*')
+        .eq('owner_id', currentUser.id)
+        .order('created_at', { ascending: false });
 
-    async function deleteAlbum(id) {
-      if (!confirm('ยืนยันลบอัลบั้มนี้?')) return;
-      const { error } = await sb.from('albums').delete().eq('id', id);
-      if (error) return alert('ลบไม่สำเร็จ: ' + error.message);
-      loadAlbums();
+      if (error) {
+        wrap.innerHTML = `<p class="text-rose-400 text-xs">โหลดไม่สำเร็จ: ${error.message}</p>`;
+        return;
+      }
+      allAlbumsCache = data || [];
+
+      const quotaBadge = document.getElementById('albumQuotaBadge');
+      if (quotaBadge) {
+        const used = allAlbumsCache.length;
+        const left = Math.max(0, MAX_ALBUMS - used);
+        if (left === 0) {
+          quotaBadge.className = 'text-xs px-3 py-1.5 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-300';
+          quotaBadge.textContent = `สร้างไปแล้ว ${used}/${MAX_ALBUMS} (เต็มโควตาแล้ว)`;
+        } else {
+          quotaBadge.className = 'text-xs px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300';
+          quotaBadge.textContent = `สร้างไปแล้ว ${used} • เหลืออีก ${left} งาน`;
+        }
+      }
+
+      renderAlbumsList();
     }
 
     // ================= ระบบเลือกแพ็กเกจ + ย่อรูปสลิป + ส่งเข้า Supabase =================
