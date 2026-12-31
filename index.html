@@ -52,6 +52,14 @@
       opacity: 1;
       pointer-events: auto;
     }
+    #lbImage {
+    transition: transform 0.25s ease;
+    transform-origin: center center;
+    }
+    #lbImage.zoomed {
+    transform: scale(2.2);
+    cursor: grab;
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-white min-h-screen flex flex-col">
@@ -397,7 +405,7 @@
     </div>
   </div>
 
-  <!-- หน้าต่างดูรูปเต็มจอ (Lightbox) -->
+<!-- หน้าต่างดูรูปเต็มจอ (Lightbox) -->
   <div id="lightbox" class="hidden fixed inset-0 z-50 bg-black flex flex-col justify-between p-3 sm:p-4 select-none">
     <div class="flex justify-between items-center text-white z-20 px-1">
       <div class="bg-slate-900 border border-slate-700 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-200">
@@ -413,7 +421,15 @@
         ❮
       </button>
 
-      <img id="lbImage" src="" alt="" draggable="false" class="max-h-[58vh] sm:max-h-[65vh] max-w-[94vw] object-contain rounded-lg shadow-2xl">
+      <!-- กล่องครอบรูปเพื่อให้ปุ่มแว่นขยายเกาะมุมบนขวาของรูปเป๊ะๆ -->
+      <div class="relative inline-block overflow-hidden rounded-lg shadow-2xl">
+        <img id="lbImage" src="" alt="" draggable="false" class="block max-h-[58vh] sm:max-h-[65vh] max-w-[94vw] object-contain">
+        
+        <button id="lbZoomBtn" type="button" onclick="toggleLbZoom(event)" title="ขยาย/ย่อรูป"
+          class="absolute top-2.5 right-2.5 z-20 bg-black/60 hover:bg-emerald-600 text-white w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center border border-white/25 backdrop-blur-sm shadow-lg transition cursor-pointer">
+          <span id="lbZoomIcon" class="text-sm sm:text-base leading-none">🔍</span>
+        </button>
+      </div>
 
       <button onclick="nextImage()" class="flex absolute right-2 sm:right-4 bg-black/70 hover:bg-black text-white w-10 h-10 sm:w-11 sm:h-11 rounded-full items-center justify-center text-lg sm:text-xl border border-slate-600 transition cursor-pointer z-20 shadow-lg">
         ❯
@@ -2439,6 +2455,31 @@
       btn.innerText = oldText;
       btn.disabled = false;
     }
+    let isLbZoomed = false;
+
+function toggleLbZoom(e) {
+  if (e) e.stopPropagation();
+  const img = document.getElementById('lbImage');
+  const icon = document.getElementById('lbZoomIcon');
+  if (!img) return;
+
+  isLbZoomed = !isLbZoomed;
+  if (isLbZoomed) {
+    img.classList.add('zoomed');
+    if (icon) icon.textContent = '🔎';
+  } else {
+    img.classList.remove('zoomed');
+    if (icon) icon.textContent = '🔍';
+  }
+}
+
+function resetLbZoom() {
+  isLbZoomed = false;
+  const img = document.getElementById('lbImage');
+  const icon = document.getElementById('lbZoomIcon');
+  if (img) img.classList.remove('zoomed');
+  if (icon) icon.textContent = '🔍';
+}
   </script>
 </body>
 </html>
