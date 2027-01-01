@@ -77,18 +77,29 @@
         </div>
 
         <form id="albumForm" onsubmit="handleCreateAlbum(event)" class="space-y-4">
-          <!-- การ์ดหน้าปกสไตล์ Google Photos (กด + เพื่อเลือกรูป 1 ภาพ) -->
-          <div class="relative w-full aspect-[16/9] sm:aspect-[21/9] rounded-2xl bg-slate-950 border border-slate-700 overflow-hidden group cursor-pointer"
-               onclick="document.getElementById('coverFiles').click()">
-            <img id="coverHeroPreview" class="hidden w-full h-full object-cover" alt="ภาพปกอัลบั้ม">
-            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent"></div>
+          <!-- การ์ดหน้าปก (ลากเพื่อจัดตำแหน่งภาพได้ทั้งคอมและมือถือ) -->
+          <div id="coverPreviewBox"
+               class="relative w-full aspect-[16/9] sm:aspect-[21/9] rounded-2xl bg-slate-950 border border-slate-700 overflow-hidden group select-none cursor-grab active:cursor-grabbing touch-none">
+            <img id="coverHeroPreview"
+                 class="hidden w-full h-full object-cover pointer-events-none select-none"
+                 style="object-position: 50% 50%;"
+                 draggable="false"
+                 alt="ภาพปกอัลบั้ม">
+            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent pointer-events-none"></div>
 
             <!-- ปุ่ม + มุมขวาบนสำหรับเพิ่ม/เปลี่ยนภาพปก -->
             <button type="button"
-                    class="absolute top-3 right-3 w-10 h-10 rounded-full bg-black/60 hover:bg-emerald-600 text-white border border-white/25 backdrop-blur-sm flex items-center justify-center text-xl font-light transition"
+                    onclick="event.stopPropagation(); document.getElementById('coverFiles').click();"
+                    class="absolute top-3 right-3 w-10 h-10 rounded-full bg-black/60 hover:bg-emerald-600 text-white border border-white/25 backdrop-blur-sm flex items-center justify-center text-xl font-light transition z-10 cursor-pointer"
                     title="เลือกภาพปก (1 ภาพ)">
               +
             </button>
+
+            <!-- ป้ายบอกวิธีลาก (แสดงเมื่อมีภาพปก) -->
+            <div id="coverDragHint"
+                 class="hidden absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/60 text-white/90 border border-white/20 backdrop-blur-sm text-[11px] pointer-events-none">
+              ✋ ลากรูปเพื่อปรับตำแหน่ง
+            </div>
 
             <!-- ข้อความชื่องานที่วางซ้อนด้านล่างของภาพปก (พิมพ์แล้วเห็นทันที) -->
             <div class="absolute bottom-0 left-0 right-0 p-4 sm:p-5 pointer-events-none">
@@ -371,6 +382,56 @@
     let MAX_ALBUMS = 5;
     let fetchTitleTimer = null;
 
+    // ตำแหน่งภาพปกสำหรับลากวาง (Drag to reposition)
+    let coverPosX = 50;
+    let coverPosY = 50;
+
+    function applyCoverPosition() {
+      const img = document.getElementById('coverHeroPreview');
+      if (img) {
+        img.style.objectPosition = `${coverPosX.toFixed(1)}% ${coverPosY.toFixed(1)}%`;
+      }
+    }
+
+    (function setupCoverDrag() {
+      const box = document.getElementById('coverPreviewBox');
+      if (!box) return;
+      let isDragging = false;
+      let startX = 0;
+      let startY = 0;
+      let startPosX = 50;
+      let startPosY = 50;
+
+      box.addEventListener('pointerdown', (e) => {
+        const img = document.getElementById('coverHeroPreview');
+        if (!img || img.classList.contains('hidden')) return;
+        isDragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        startPosX = coverPosX;
+        startPosY = coverPosY;
+        box.setPointerCapture(e.pointerId);
+      });
+
+      box.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const rect = box.getBoundingClientRect();
+        const dx = ((e.clientX - startX) / rect.width) * 100;
+        const dy = ((e.clientY - startY) / rect.height) * 100;
+        coverPosX = Math.max(0, Math.min(100, startPosX - dx));
+        coverPosY = Math.max(0, Math.min(100, startPosY - dy));
+        applyCoverPosition();
+      });
+
+      const endDrag = (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        try { box.releasePointerCapture(e.pointerId); } catch (_) {}
+      };
+      box.addEventListener('pointerup', endDrag);
+      box.addEventListener('pointercancel', endDrag);
+    })();
+
     function openContactModal(title, desc) {
       const modal = document.getElementById('contactModal');
       if (!modal) return;
@@ -511,13 +572,22 @@
     function previewCovers() {
       const file = document.getElementById('coverFiles').files[0];
       const img = document.getElementById('coverHeroPreview');
+      const hint = document.getElementById('coverDragHint');
       if (!file) {
         img.classList.add('hidden');
         img.src = '';
+        if (hint) hint.classList.add('hidden');
+        coverPosX = 50;
+        coverPosY = 50;
+        applyCoverPosition();
         return;
       }
       img.src = URL.createObjectURL(file);
       img.classList.remove('hidden');
+      if (hint) hint.classList.remove('hidden');
+      coverPosX = 50;
+      coverPosY = 50;
+      applyCoverPosition();
     }
 
     // ฟังก์ชันนับจำนวนรูปทั้งหมดในโฟลเดอร์ Google Drive
@@ -567,13 +637,21 @@
       updateCoverTextPreview();
 
       const img = document.getElementById('coverHeroPreview');
+      const hint = document.getElementById('coverDragHint');
       if (currentEditingCoverUrls[0]) {
         img.src = currentEditingCoverUrls[0];
         img.classList.remove('hidden');
+        if (hint) hint.classList.remove('hidden');
       } else {
         img.classList.add('hidden');
         img.src = '';
+        if (hint) hint.classList.add('hidden');
       }
+
+      const posMatch = (a.cover_position || '50% 50%').match(/([\d.]+)%?\s+([\d.]+)%?/);
+      coverPosX = posMatch ? parseFloat(posMatch[1]) : 50;
+      coverPosY = posMatch ? parseFloat(posMatch[2]) : 50;
+      applyCoverPosition();
 
       document.getElementById('formHeading').innerHTML = '<span>✏️ แก้ไขอัลบั้ม</span>';
       document.getElementById('cancelEditBtn').classList.remove('hidden');
@@ -652,6 +730,7 @@
         const expireAt = expireDays > 0
           ? new Date(Date.now() + expireDays * 24 * 60 * 60 * 1000).toISOString()
           : null;
+        const coverPositionStr = `${coverPosX.toFixed(1)}% ${coverPosY.toFixed(1)}%`;
 
         if (editingAlbumId) {
           const { error: updateErr } = await sb.from('albums').update({
@@ -659,6 +738,7 @@
             subtitle,
             drive_folder_id: driveFolderId,
             cover_urls: coverUrls,
+            cover_position: coverPositionStr,
             photo_count: photoCount,
             expire_at: expireAt
           }).eq('id', editingAlbumId);
@@ -680,6 +760,7 @@
             subtitle,
             drive_folder_id: driveFolderId,
             cover_urls: coverUrls,
+            cover_position: coverPositionStr,
             photo_count: photoCount,
             expire_at: expireAt
           });
@@ -842,6 +923,7 @@
       wrap.innerHTML = pageItems.map((a) => {
         const shareUrl = `${GALLERY_BASE_URL}?a=${encodeURIComponent(a.slug)}`;
         const thumb = (a.cover_urls && a.cover_urls[0]) ? a.cover_urls[0] : '';
+        const thumbPos = a.cover_position || '50% 50%';
         const originalIdx = allAlbumsCache.indexOf(a);
         const orderNum = allAlbumsCache.length - originalIdx;
 
@@ -866,7 +948,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-950 border border-slate-800">
             <div class="flex items-center gap-3 min-w-0">
               ${thumb
-                ? `<img src="${thumb}" class="w-14 h-14 rounded-lg object-cover border border-slate-700 shrink-0">`
+                ? `<img src="${thumb}" style="object-position: ${thumbPos};" class="w-14 h-14 rounded-lg object-cover border border-slate-700 shrink-0">`
                 : `<div class="w-14 h-14 rounded-lg bg-slate-800 flex items-center justify-center text-slate-500 text-xs shrink-0">ไม่มีปก</div>`
               }
               <div class="min-w-0">
