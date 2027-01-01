@@ -2137,6 +2137,26 @@ function openLightbox(index) {
       resetLightboxDownloadButton();
       renderLightboxFilmstrip();
     }
+    function updateLightboxSelectButtonUI() {
+      const isSelected = selectedIndices.has(currentLightboxIndex);
+      const btn = document.getElementById('lbSelectBtn');
+      const icon = document.getElementById('lbSelectIcon');
+      const text = document.getElementById('lbSelectText');
+
+      if (!btn || !icon || !text) return;
+
+      if (isSelected) {
+        btn.classList.remove('bg-slate-900', 'border-slate-700', 'text-white');
+        btn.classList.add('bg-emerald-500/20', 'border-emerald-500', 'text-emerald-300');
+        icon.innerText = '✓';
+        text.innerText = 'เลือกภาพนี้แล้ว';
+      } else {
+        btn.classList.add('bg-slate-900', 'border-slate-700', 'text-white');
+        btn.classList.remove('bg-emerald-500/20', 'border-emerald-500', 'text-emerald-300');
+        icon.innerText = '○';
+        text.innerText = 'เลือกภาพนี้';
+      }
+    }
 
     function toggleCurrentLightboxSelectBtn() {
       toggleSelectByIndex(currentLightboxIndex);
