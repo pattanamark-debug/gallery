@@ -231,17 +231,17 @@
           </button>
         </div>
 
-        <!-- แถวที่ 2: ปุ่มล้างประวัติ + ปุ่มสลับมุมมอง -->
-        <div class="flex items-center justify-end gap-2">
+        <!-- แถวที่ 2: ปุ่มล้างประวัติดาวน์โหลด + ปุ่มสลับมุมมองตาราง (จัดกึ่งกลาง คำเต็ม) -->
+        <div class="flex items-center justify-center gap-2">
           <button id="clearDownloadedBtn" onclick="clearDownloadedHistory()" title="ล้างประวัติดาวน์โหลด"
-            class="hidden text-xs text-rose-300 hover:text-rose-200 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 px-3 py-1.5 rounded-xl transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
+            class="hidden text-xs text-rose-300 hover:text-rose-200 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 px-3.5 py-1.5 rounded-xl transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
             <span>🗑️</span>
-            <span>ล้างประวัติ</span>
+            <span>ล้างประวัติดาวน์โหลด</span>
           </button>
 
           <button onclick="toggleLayoutMode()" id="layoutToggleBtn" title="ปรับมุมมอง"
-            class="bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 px-3 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer whitespace-nowrap">
-            ⇅ มุมมอง
+            class="bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 px-3.5 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer whitespace-nowrap">
+            ⇅ สลับมุมมองตาราง
           </button>
         </div>
 
@@ -1440,7 +1440,7 @@
       layoutMode = (layoutMode === 'justified') ? 'square' : 'justified';
       const mobileBtn = document.getElementById('layoutToggleBtn');
       const sideText = document.getElementById('sideLayoutToggleText');
-      if (mobileBtn) mobileBtn.innerText = (layoutMode === 'justified') ? '⇅ มุมมอง' : '⊞ จัตุรัส';
+      if (mobileBtn) mobileBtn.innerText = (layoutMode === 'justified') ? '⇅ สลับมุมมองตาราง' : '⊞ มุมมองจัตุรัส';
       if (sideText) sideText.innerText = (layoutMode === 'justified') ? 'สลับมุมมองตาราง' : 'มุมมองจัตุรัส';
       renderCurrentPage();
     }
