@@ -207,42 +207,42 @@
 
     <div id="galleryTopAnchor" class="w-full"></div>
 
-    <!-- แถบเครื่องมือด้านบนสำหรับมือถือ (ซ่อนบนคอม เพราะคอมใช้ Sidebar ด้านซ้าย) -->
+    <!-- แถบเครื่องมือด้านบนสำหรับมือถือ (แยก 2 แถว ไม่เบียดกัน) -->
     <div id="actionBar" class="hidden lg:hidden sticky top-0 z-30 w-full bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80 shadow-xl">
       <div class="max-w-[1400px] mx-auto px-3 sm:px-6 py-2.5 flex flex-col gap-2">
-        <div class="flex items-center justify-between gap-2">
-          <div class="inline-flex items-center bg-slate-900 border border-slate-800 rounded-full p-1 overflow-x-auto no-scrollbar max-w-full">
-            <button onclick="setFilterMode('all')" id="filterAllBtn"
-              class="shrink-0 justify-center px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-emerald-500 text-slate-950 transition cursor-pointer flex items-center gap-1 whitespace-nowrap shadow">
-              <span>⊞</span>
-              <span>ทั้งหมด</span>
-            </button>
-            <button onclick="setFilterMode('selected')" id="filterSelectedBtn"
-              class="shrink-0 justify-center px-3 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition cursor-pointer flex items-center gap-1 whitespace-nowrap">
-              <span>✓</span>
-              <span>เลือกไว้</span>
-              <span id="filterSelectedBadge" class="bg-slate-800 text-emerald-400 px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold">0</span>
-            </button>
-            <button onclick="setFilterMode('downloaded')" id="filterDownloadedBtn"
-              class="shrink-0 justify-center px-3 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition cursor-pointer flex items-center gap-1 whitespace-nowrap">
-              <span>✓</span>
-              <span>โหลดแล้ว</span>
-              <span id="downloadedCountBadge" class="bg-slate-800 text-emerald-400 px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold">0</span>
-            </button>
-          </div>
+        <!-- แถวที่ 1: แท็บเลือกมุมมอง (เต็มความกว้าง เกลี่ย 3 ปุ่มเท่าๆ กัน) -->
+        <div class="grid grid-cols-3 items-center bg-slate-900 border border-slate-800 rounded-full p-1 gap-1">
+          <button onclick="setFilterMode('all')" id="filterAllBtn"
+            class="justify-center px-2 py-1.5 rounded-full text-xs font-semibold bg-emerald-500 text-slate-950 transition cursor-pointer flex items-center gap-1 whitespace-nowrap shadow">
+            <span>⊞</span>
+            <span>ทั้งหมด</span>
+          </button>
+          <button onclick="setFilterMode('selected')" id="filterSelectedBtn"
+            class="justify-center px-2 py-1.5 rounded-full text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer flex items-center gap-1 whitespace-nowrap">
+            <span>✓</span>
+            <span>เลือกไว้</span>
+            <span id="filterSelectedBadge" class="bg-slate-800 text-emerald-400 px-1.5 py-0.5 rounded-full text-[10px] font-bold">0</span>
+          </button>
+          <button onclick="setFilterMode('downloaded')" id="filterDownloadedBtn"
+            class="justify-center px-2 py-1.5 rounded-full text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer flex items-center gap-1 whitespace-nowrap">
+            <span>✓</span>
+            <span>โหลดแล้ว</span>
+            <span id="downloadedCountBadge" class="bg-slate-800 text-emerald-400 px-1.5 py-0.5 rounded-full text-[10px] font-bold">0</span>
+          </button>
+        </div>
 
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button id="clearDownloadedBtn" onclick="clearDownloadedHistory()" title="ล้างประวัติดาวน์โหลด"
-              class="hidden text-xs text-rose-300 hover:text-rose-200 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 px-2.5 py-1.5 rounded-xl transition cursor-pointer flex items-center gap-1 whitespace-nowrap">
-              <span>🗑️</span>
-              <span class="hidden sm:inline">ล้างประวัติ</span>
-            </button>
+        <!-- แถวที่ 2: ปุ่มล้างประวัติ + ปุ่มสลับมุมมอง -->
+        <div class="flex items-center justify-end gap-2">
+          <button id="clearDownloadedBtn" onclick="clearDownloadedHistory()" title="ล้างประวัติดาวน์โหลด"
+            class="hidden text-xs text-rose-300 hover:text-rose-200 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 px-3 py-1.5 rounded-xl transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
+            <span>🗑️</span>
+            <span>ล้างประวัติ</span>
+          </button>
 
-            <button onclick="toggleLayoutMode()" id="layoutToggleBtn" title="ปรับมุมมอง"
-              class="bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer whitespace-nowrap">
-              ⇅ มุมมอง
-            </button>
-          </div>
+          <button onclick="toggleLayoutMode()" id="layoutToggleBtn" title="ปรับมุมมอง"
+            class="bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 px-3 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer whitespace-nowrap">
+            ⇅ มุมมอง
+          </button>
         </div>
 
         <!-- แถบปุ่มแยกตามชื่อโฟลเดอร์ย่อย (มือถือ) -->
