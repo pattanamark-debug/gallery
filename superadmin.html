@@ -123,20 +123,28 @@
         </div>
 
         <!-- ช่องค้นหา + ตัวกรอง + เรียงลำดับ -->
-        <div class="flex flex-col sm:flex-row gap-2.5">
+        <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
           <input id="userSearchInput" type="text" oninput="renderUserSummaryTable()" placeholder="🔍 ค้นหาอีเมล..."
             class="flex-1 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-500 outline-none text-xs sm:text-sm text-white placeholder-slate-500">
-          <select id="userFilterSelect" onchange="renderUserSummaryTable()"
-            class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-slate-200 focus:outline-none">
-            <option value="all">สถานะ: ทั้งหมด</option>
-            <option value="unpaid">ยังไม่เปิดแพ็กเกจ</option>
-            <option value="trial">ทดลองใช้ (3 วัน)</option>
-            <option value="customer">ลูกค้า/กำหนดเอง</option>
-            <option value="expiring">ใกล้หมดอายุ (≤ 2 วัน)</option>
-            <option value="expired">หมดอายุแล้ว</option>
-            <option value="full">ใช้ครบโควตาแล้ว</option>
-            <option value="zero">ยังไม่สร้างงาน (0 ลิงก์)</option>
-          </select>
+          <div class="flex items-center gap-2">
+            <select id="userFilterSelect" onchange="renderUserSummaryTable()"
+              class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-slate-200 focus:outline-none">
+              <option value="all">สถานะ: ทั้งหมด</option>
+              <option value="pkg3">แพ็ก 3 เดือน</option>
+              <option value="pkg2">แพ็ก 2 เดือน</option>
+              <option value="pkg1">แพ็ก 1 เดือน</option>
+              <option value="customer">ลูกค้า/กำหนดเอง</option>
+              <option value="trial">ทดลองใช้ (3 วัน)</option>
+              <option value="unpaid">ยังไม่เปิดแพ็กเกจ</option>
+              <option value="expiring">ใกล้หมดอายุ (≤ 2 วัน)</option>
+              <option value="expired">หมดอายุแล้ว</option>
+              <option value="full">ใช้ครบโควตาแล้ว</option>
+              <option value="zero">ยังไม่สร้างงาน (0 ลิงก์)</option>
+            </select>
+            <span id="filteredUsersCount" class="px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-emerald-400 font-semibold whitespace-nowrap">
+              0 คน
+            </span>
+          </div>
           <select id="userSortSelect" onchange="renderUserSummaryTable()"
             class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-slate-200 focus:outline-none">
             <option value="newest" selected>เรียง: สมัครล่าสุดอยู่บน</option>
@@ -479,6 +487,27 @@
       document.getElementById('statExpiringUsers').textContent = expiring;
       document.getElementById('statExpiredUsers').textContent = expired;
 
+      // อัปเดตตัวเลขจำนวนคนลงในตัวเลือกดรอปดาวน์
+      const countOf = (fn) => usersSummaryCache.filter(fn).length;
+      const filterEl = document.getElementById('userFilterSelect');
+      if (filterEl) {
+        const setOpt = (val, text) => {
+          const opt = filterEl.querySelector(`option[value="${val}"]`);
+          if (opt) opt.textContent = text;
+        };
+        setOpt('all', `สถานะ: ทั้งหมด (${total})`);
+        setOpt('pkg3', `แพ็ก 3 เดือน (${countOf(u => (u.status_label || '') === 'แพ็ก 3 เดือน')})`);
+        setOpt('pkg2', `แพ็ก 2 เดือน (${countOf(u => (u.status_label || '') === 'แพ็ก 2 เดือน')})`);
+        setOpt('pkg1', `แพ็ก 1 เดือน (${countOf(u => (u.status_label || '') === 'แพ็ก 1 เดือน')})`);
+        setOpt('customer', `ลูกค้า/กำหนดเอง (${countOf(u => (u.status_label || '') === 'ลูกค้า/กำหนดเอง')})`);
+        setOpt('trial', `ทดลองใช้ 3 วัน (${countOf(u => (u.status_label || '').includes('ทดลอง'))})`);
+        setOpt('unpaid', `ยังไม่เปิดแพ็กเกจ (${countOf(u => (u.status_label || '').includes('ยังไม่เปิด'))})`);
+        setOpt('expiring', `ใกล้หมดอายุ ≤ 2 วัน (${expiring})`);
+        setOpt('expired', `หมดอายุแล้ว (${expired})`);
+        setOpt('full', `ใช้ครบโควตาแล้ว (${countOf(u => Number(u.remaining_albums) <= 0 && Number(u.max_albums) > 0)})`);
+        setOpt('zero', `ยังไม่สร้างงาน (${countOf(u => Number(u.used_albums) === 0)})`);
+      }
+
       renderUserSummaryTable();
     }
 
@@ -493,15 +522,21 @@
         const dLeft = Number(u.days_left);
         const label = u.status_label || '';
         const used = Number(u.used_albums);
-        if (filter === 'unpaid') return label.includes('ยังไม่เปิด');
+        if (filter === 'pkg3') return label === 'แพ็ก 3 เดือน';
+        if (filter === 'pkg2') return label === 'แพ็ก 2 เดือน';
+        if (filter === 'pkg1') return label === 'แพ็ก 1 เดือน';
+        if (filter === 'customer') return label === 'ลูกค้า/กำหนดเอง';
         if (filter === 'trial') return label.includes('ทดลอง');
-        if (filter === 'customer') return label.includes('ลูกค้า');
+        if (filter === 'unpaid') return label.includes('ยังไม่เปิด');
         if (filter === 'expiring') return dLeft > 0 && dLeft <= 2;
         if (filter === 'expired') return dLeft <= 0 && !label.includes('ยังไม่เปิด');
         if (filter === 'full') return Number(u.remaining_albums) <= 0 && Number(u.max_albums) > 0;
         if (filter === 'zero') return used === 0;
         return true;
       });
+
+      const countBadge = document.getElementById('filteredUsersCount');
+      if (countBadge) countBadge.textContent = `${filtered.length} คน`;
 
       // เรียงลำดับตามที่เลือก
       filtered.sort((a, b) => {
