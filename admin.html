@@ -87,12 +87,12 @@
                  alt="ภาพปกอัลบั้ม">
             <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent pointer-events-none"></div>
 
-            <!-- ปุ่ม + มุมขวาบนสำหรับเพิ่ม/เปลี่ยนภาพปก -->
+            <!-- ปุ่ม + / เปลี่ยนรูป มุมขวาบน -->
             <button type="button"
                     onclick="event.stopPropagation(); document.getElementById('coverFiles').click();"
-                    class="absolute top-3 right-3 w-10 h-10 rounded-full bg-black/60 hover:bg-emerald-600 text-white border border-white/25 backdrop-blur-sm flex items-center justify-center text-xl font-light transition z-10 cursor-pointer"
-                    title="เลือกภาพปก (1 ภาพ)">
-              +
+                    class="absolute top-3 right-3 px-3 h-9 rounded-full bg-black/70 hover:bg-emerald-600 text-white border border-white/25 backdrop-blur-sm flex items-center justify-center gap-1.5 text-xs font-medium transition z-20 cursor-pointer"
+                    title="เลือก/เปลี่ยนภาพปก (1 ภาพ)">
+              <span>+ เลือก / เปลี่ยนรูป</span>
             </button>
 
             <!-- ป้ายบอกวิธีลาก (แสดงเมื่อมีภาพปก) -->
@@ -107,7 +107,7 @@
                 ชื่ออัลบั้มของคุณ
               </div>
               <div id="coverSubPreview" class="text-xs sm:text-sm text-slate-200/90 drop-shadow truncate mt-0.5">
-                กดปุ่ม + มุมขวาบน เพื่อเลือกภาพปก (1 ภาพ)
+                กดปุ่ม + เลือก / เปลี่ยนรูป มุมขวาบน เพื่อเลือกภาพปก (1 ภาพ)
               </div>
             </div>
           </div>
@@ -403,6 +403,7 @@
       let startPosY = 50;
 
       box.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return; // ถ้ากดปุ่มเปลี่ยนรูป ไม่ต้องเริ่มโหมดลาก
         const img = document.getElementById('coverHeroPreview');
         if (!img || img.classList.contains('hidden')) return;
         isDragging = true;
@@ -565,7 +566,7 @@
       const t = document.getElementById('title').value.trim();
       const s = document.getElementById('subtitle').value.trim();
       document.getElementById('coverTitlePreview').textContent = t || 'ชื่ออัลบั้มของคุณ';
-      document.getElementById('coverSubPreview').textContent = s || 'กดปุ่ม + มุมขวาบน เพื่อเลือกภาพปก (1 ภาพ)';
+      document.getElementById('coverSubPreview').textContent = s || 'กดปุ่ม + เลือก / เปลี่ยนรูป มุมขวาบน เพื่อเลือกภาพปก (1 ภาพ)';
     }
 
     // แสดงตัวอย่างภาพปก 1 ภาพบนการ์ดด้านบน
