@@ -122,18 +122,27 @@
           </div>
         </div>
 
-        <!-- ช่องค้นหา + ตัวกรอง -->
+        <!-- ช่องค้นหา + ตัวกรอง + เรียงลำดับ -->
         <div class="flex flex-col sm:flex-row gap-2.5">
           <input id="userSearchInput" type="text" oninput="renderUserSummaryTable()" placeholder="🔍 ค้นหาอีเมล..."
             class="flex-1 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-500 outline-none text-xs sm:text-sm text-white placeholder-slate-500">
           <select id="userFilterSelect" onchange="renderUserSummaryTable()"
             class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-slate-200 focus:outline-none">
-            <option value="all">ทั้งหมด</option>
+            <option value="all">สถานะ: ทั้งหมด</option>
+            <option value="unpaid">ยังไม่เปิดแพ็กเกจ</option>
+            <option value="trial">ทดลองใช้ (3 วัน)</option>
+            <option value="customer">ลูกค้า/กำหนดเอง</option>
             <option value="expiring">ใกล้หมดอายุ (≤ 2 วัน)</option>
             <option value="expired">หมดอายุแล้ว</option>
             <option value="full">ใช้ครบโควตาแล้ว</option>
-            <option value="trial">สายทดลองใช้ (3 วัน)</option>
-            <option value="customer">ลูกค้า/กำหนดเอง</option>
+            <option value="zero">ยังไม่สร้างงาน (0 ลิงก์)</option>
+          </select>
+          <select id="userSortSelect" onchange="renderUserSummaryTable()"
+            class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-slate-200 focus:outline-none">
+            <option value="newest" selected>เรียง: สมัครล่าสุดอยู่บน</option>
+            <option value="used_desc">เรียง: ใช้ลิงก์เยอะสุด</option>
+            <option value="exp_soon">เรียง: ใกล้หมดอายุสุด</option>
+            <option value="oldest">เรียง: สมัครเก่าสุดอยู่บน</option>
           </select>
         </div>
 
@@ -477,16 +486,40 @@
       const tbody = document.getElementById('userSummaryBody');
       const keyword = (document.getElementById('userSearchInput').value || '').trim().toLowerCase();
       const filter = document.getElementById('userFilterSelect').value;
+      const sortBy = (document.getElementById('userSortSelect')?.value) || 'newest';
 
       let filtered = usersSummaryCache.filter(u => {
         if (keyword && !(u.email || '').toLowerCase().includes(keyword)) return false;
         const dLeft = Number(u.days_left);
+        const label = u.status_label || '';
+        const used = Number(u.used_albums);
+        if (filter === 'unpaid') return label.includes('ยังไม่เปิด');
+        if (filter === 'trial') return label.includes('ทดลอง');
+        if (filter === 'customer') return label.includes('ลูกค้า');
         if (filter === 'expiring') return dLeft > 0 && dLeft <= 2;
-        if (filter === 'expired') return dLeft <= 0;
-        if (filter === 'full') return Number(u.remaining_albums) <= 0;
-        if (filter === 'trial') return (u.status_label || '').includes('ทดลอง');
-        if (filter === 'customer') return !(u.status_label || '').includes('ทดลอง');
+        if (filter === 'expired') return dLeft <= 0 && !label.includes('ยังไม่เปิด');
+        if (filter === 'full') return Number(u.remaining_albums) <= 0 && Number(u.max_albums) > 0;
+        if (filter === 'zero') return used === 0;
         return true;
+      });
+
+      // เรียงลำดับตามที่เลือก
+      filtered.sort((a, b) => {
+        if (sortBy === 'newest') {
+          return new Date(b.created_at_ts || 0) - new Date(a.created_at_ts || 0);
+        }
+        if (sortBy === 'oldest') {
+          return new Date(a.created_at_ts || 0) - new Date(b.created_at_ts || 0);
+        }
+        if (sortBy === 'used_desc') {
+          return Number(b.used_albums) - Number(a.used_albums);
+        }
+        if (sortBy === 'exp_soon') {
+          const aExp = (a.status_label || '').includes('ยังไม่เปิด') ? 99999 : Number(a.days_left);
+          const bExp = (b.status_label || '').includes('ยังไม่เปิด') ? 99999 : Number(b.days_left);
+          return aExp - bExp;
+        }
+        return 0;
       });
 
       if (!filtered.length) {
@@ -496,21 +529,29 @@
 
       tbody.innerHTML = filtered.map(u => {
         const dLeft = Number(u.days_left);
-        const isExpired = dLeft <= 0;
-        const isLow = dLeft > 0 && dLeft <= 2;
-        const dayColor = isExpired ? 'text-rose-400 font-bold' : (isLow ? 'text-amber-400 font-semibold' : 'text-emerald-400');
+        const label = u.status_label || '';
+        const isUnpaid = label.includes('ยังไม่เปิด');
+        const isExpired = !isUnpaid && dLeft <= 0;
+        const isLow = !isUnpaid && dLeft > 0 && dLeft <= 2;
+        const dayColor = isUnpaid ? 'text-amber-300 font-medium' : (isExpired ? 'text-rose-400 font-bold' : (isLow ? 'text-amber-400 font-semibold' : 'text-emerald-400'));
+        const badgeStyle = isUnpaid
+          ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+          : (label.includes('ทดลอง') ? 'bg-slate-800 text-slate-300' : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/20');
         const safeEmail = (u.email || '').replace(/'/g, "\\'");
 
         return `
           <tr class="border-b border-slate-800/80 hover:bg-slate-800/40 transition">
-            <td class="p-3 text-slate-200 font-medium">${u.email}</td>
+            <td class="p-3">
+              <div class="text-slate-200 font-medium">${u.email}</div>
+              ${u.created_at_th ? `<div class="text-[10px] text-slate-500 mt-0.5">สมัคร: ${u.created_at_th}</div>` : ''}
+            </td>
             <td class="p-3 text-center text-white font-semibold">${u.used_albums} / ${u.max_albums}</td>
             <td class="p-3 text-center ${Number(u.remaining_albums) <= 0 ? 'text-rose-400 font-bold' : 'text-sky-400'}">${u.remaining_albums}</td>
-            <td class="p-3 text-center ${dayColor} whitespace-nowrap">${isExpired ? 'หมดอายุ' : `${dLeft} วัน`}</td>
+            <td class="p-3 text-center ${dayColor} whitespace-nowrap">${isUnpaid ? '-' : (isExpired ? 'หมดอายุ' : `${dLeft} วัน`)}</td>
             <td class="p-3 text-center text-slate-400 text-[11px] whitespace-nowrap">${u.expires_at_th}</td>
             <td class="p-3 text-center whitespace-nowrap">
-              <span class="px-2 py-0.5 rounded-full text-[10px] ${(u.status_label || '').includes('ทดลอง') ? 'bg-slate-800 text-slate-300' : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/20'}">
-                ${u.status_label}
+              <span class="px-2 py-0.5 rounded-full text-[10px] ${badgeStyle}">
+                ${label}
               </span>
             </td>
             <td class="p-3 text-center whitespace-nowrap">
