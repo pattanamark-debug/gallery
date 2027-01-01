@@ -1098,6 +1098,12 @@ function showToast(message, targetBtn) {
       document.body.removeChild(ta);
       showToast('✅ คัดลอกลิงก์เรียบร้อยแล้ว', targetBtn);
     }
+    async function deleteAlbum(id) {
+      if (!confirm('ยืนยันลบอัลบั้มนี้?')) return;
+      const { error } = await sb.from('albums').delete().eq('id', id);
+      if (error) return alert('ลบไม่สำเร็จ: ' + error.message);
+      loadAlbums();
+    }
   </script>
 </body>
 </html>
