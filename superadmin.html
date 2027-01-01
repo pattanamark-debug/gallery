@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mark Gallery — Super Admin (จัดการสลิป & ต่ออายุ)</title>
+  <title>Mark Gallery — Super Admin (จัดการสลิป & ผู้ใช้งาน)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600&family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -17,25 +17,25 @@
 
   <!-- Navbar -->
   <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-20">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-2">
         <div class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 font-bold">S</div>
         <h1 class="font-semibold text-base sm:text-lg">Mark Gallery <span class="text-xs font-normal text-amber-400">Super Admin</span></h1>
       </div>
       <div id="userBar" class="hidden items-center gap-3 text-xs sm:text-sm">
         <span id="userEmail" class="text-slate-400 truncate max-w-[140px] sm:max-w-none"></span>
-        <button onclick="handleLogout()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 hover:text-rose-300 border border-slate-700 transition">ออกจากระบบ</button>
+        <button onclick="handleLogout()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 hover:text-rose-300 border border-slate-700 transition cursor-pointer">ออกจากระบบ</button>
       </div>
     </div>
   </header>
 
-  <main class="max-w-5xl mx-auto px-4 py-6">
+  <main class="max-w-6xl mx-auto px-4 py-6">
 
     <!-- หน้าล็อกอิน -->
     <section id="authSection" class="max-w-md mx-auto mt-10 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl text-center">
       <h2 class="text-xl font-semibold mb-1">เข้าสู่ระบบ Super Admin</h2>
       <p class="text-xs text-slate-400 mb-6">เฉพาะอีเมลผู้ดูแลระบบ (<span class="text-emerald-400">pattanamark@gmail.com</span>)</p>
-      <button type="button" onclick="handleGoogleLogin()" class="w-full py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-medium text-sm transition flex items-center justify-center gap-2.5 shadow-sm">
+      <button type="button" onclick="handleGoogleLogin()" class="w-full py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-medium text-sm transition flex items-center justify-center gap-2.5 shadow-sm cursor-pointer">
         <svg class="w-4 h-4" viewBox="0 0 24 24">
           <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
           <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
@@ -51,30 +51,117 @@
       <div class="text-3xl mb-2">⛔</div>
       <h2 class="text-lg font-semibold text-rose-400">ไม่มีสิทธิ์เข้าถึงหน้านี้</h2>
       <p class="text-xs text-slate-400 mt-1">หน้านี้สงวนไว้สำหรับเจ้าของระบบเท่านั้นครับ</p>
-      <button onclick="handleLogout()" class="mt-4 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs">ออกจากระบบ</button>
+      <button onclick="handleLogout()" class="mt-4 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs cursor-pointer">ออกจากระบบ</button>
     </section>
 
-    <!-- หน้าจัดการสลิป -->
+    <!-- พื้นที่ทำงานหลัก (Super Admin) -->
     <section id="appSection" class="hidden space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="text-lg font-semibold">รายการแจ้งโอนเงิน (Payment Requests)</h2>
-          <p class="text-xs text-slate-400">กดอนุมัติเพื่อเปลี่ยนสถานะ + บวกวันหมดอายุและโควตาใน user_quotas อัตโนมัติ</p>
+
+      <!-- ปุ่มสลับแท็บ -->
+      <div class="inline-flex bg-slate-900 border border-slate-800 p-1 rounded-xl gap-1">
+        <button id="tabRequestsBtn" onclick="switchAdminTab('requests')"
+          class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30 transition cursor-pointer">
+          💳 รายการแจ้งโอนเงิน
+        </button>
+        <button id="tabUsersBtn" onclick="switchAdminTab('users')"
+          class="px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white border border-transparent transition cursor-pointer">
+          👥 สรุปผู้ใช้งาน (<span id="tabUsersCount">0</span>)
+        </button>
+      </div>
+
+      <!-- แท็บ 1: รายการแจ้งโอนเงิน -->
+      <div id="requestsTabPanel" class="space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-semibold">รายการแจ้งโอนเงิน (Payment Requests)</h2>
+            <p class="text-xs text-slate-400">กดอนุมัติเพื่อเปลี่ยนสถานะ + บวกวันหมดอายุและโควตาใน user_quotas อัตโนมัติ</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="statusFilter" onchange="loadRequests()" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-200 focus:outline-none">
+              <option value="pending" selected>รอตรวจสอบ (pending)</option>
+              <option value="approved">อนุมัติแล้ว (approved)</option>
+              <option value="rejected">ปฏิเสธ (rejected)</option>
+              <option value="all">ทั้งหมด</option>
+            </select>
+            <button onclick="loadRequests()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs cursor-pointer">รีเฟรช</button>
+          </div>
         </div>
-        <div class="flex items-center gap-2">
-          <select id="statusFilter" onchange="loadRequests()" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-200 focus:outline-none">
-            <option value="pending" selected>รอตรวจสอบ (pending)</option>
-            <option value="approved">อนุมัติแล้ว (approved)</option>
-            <option value="rejected">ปฏิเสธ (rejected)</option>
-            <option value="all">ทั้งหมด</option>
-          </select>
-          <button onclick="loadRequests()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs">รีเฟรช</button>
+
+        <div id="requestsList" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <p class="text-sm text-slate-400">กำลังโหลด...</p>
         </div>
       </div>
 
-      <div id="requestsList" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <p class="text-sm text-slate-400">กำลังโหลด...</p>
+      <!-- แท็บ 2: สรุปผู้ใช้งานทั้งหมด (โควตา & วันหมดอายุ) -->
+      <div id="usersTabPanel" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-semibold">สรุปผู้ใช้งานทั้งหมด</h2>
+            <p class="text-xs text-slate-400">เช็กจำนวนลิงก์ที่ใช้ไป / คงเหลือ วันหมดอายุ และกดต่ออายุได้ทันที</p>
+          </div>
+          <button onclick="loadUserSummary()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs cursor-pointer">รีเฟรชข้อมูล</button>
+        </div>
+
+        <!-- การ์ดสรุปตัวเลข -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
+            <div class="text-[11px] text-slate-400">ผู้ใช้ทั้งหมด</div>
+            <div id="statTotalUsers" class="text-xl font-bold text-white mt-0.5">0</div>
+          </div>
+          <div class="bg-slate-900 border border-emerald-500/20 rounded-xl p-3.5">
+            <div class="text-[11px] text-emerald-400">ยังไม่หมดอายุ</div>
+            <div id="statActiveUsers" class="text-xl font-bold text-emerald-300 mt-0.5">0</div>
+          </div>
+          <div class="bg-slate-900 border border-amber-500/25 rounded-xl p-3.5">
+            <div class="text-[11px] text-amber-400">ใกล้หมดอายุ (≤ 2 วัน)</div>
+            <div id="statExpiringUsers" class="text-xl font-bold text-amber-300 mt-0.5">0</div>
+          </div>
+          <div class="bg-slate-900 border border-rose-500/25 rounded-xl p-3.5">
+            <div class="text-[11px] text-rose-400">หมดอายุแล้ว</div>
+            <div id="statExpiredUsers" class="text-xl font-bold text-rose-300 mt-0.5">0</div>
+          </div>
+        </div>
+
+        <!-- ช่องค้นหา + ตัวกรอง -->
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <input id="userSearchInput" type="text" oninput="renderUserSummaryTable()" placeholder="🔍 ค้นหาอีเมล..."
+            class="flex-1 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-500 outline-none text-xs sm:text-sm text-white placeholder-slate-500">
+          <select id="userFilterSelect" onchange="renderUserSummaryTable()"
+            class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-slate-200 focus:outline-none">
+            <option value="all">ทั้งหมด</option>
+            <option value="expiring">ใกล้หมดอายุ (≤ 2 วัน)</option>
+            <option value="expired">หมดอายุแล้ว</option>
+            <option value="full">ใช้ครบโควตาแล้ว</option>
+            <option value="trial">สายทดลองใช้ (3 วัน)</option>
+            <option value="customer">ลูกค้า/กำหนดเอง</option>
+          </select>
+        </div>
+
+        <!-- ตารางรายชื่อผู้ใช้งาน -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-950/80 border-b border-slate-800 text-slate-400 text-[11px] uppercase">
+                  <th class="p-3">อีเมล</th>
+                  <th class="p-3 text-center">ใช้ไป / โควตา</th>
+                  <th class="p-3 text-center">เหลือ (ลิงก์)</th>
+                  <th class="p-3 text-center">เหลือเวลา</th>
+                  <th class="p-3 text-center">วันหมดอายุ</th>
+                  <th class="p-3 text-center">สถานะ</th>
+                  <th class="p-3 text-center">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="userSummaryBody">
+                <tr>
+                  <td colspan="7" class="p-6 text-center text-slate-400">กำลังโหลดข้อมูล...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
+
     </section>
 
   </main>
@@ -82,6 +169,38 @@
   <!-- Modal ขยายดูสลิป -->
   <div id="imgModal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4 cursor-zoom-out">
     <img id="imgModalSrc" src="" class="max-h-[90vh] max-w-full rounded-xl shadow-2xl object-contain" alt="สลิปขยายใหญ่">
+  </div>
+
+  <!-- Modal ต่ออายุ / ปรับโควตาแบบกำหนดเอง -->
+  <div id="quotaModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl relative">
+      <button type="button" onclick="closeQuotaModal()" class="absolute top-3.5 right-3.5 bg-slate-800 hover:bg-slate-700 text-slate-300 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold cursor-pointer">✕</button>
+      <h3 class="text-base font-bold text-white mb-0.5">✏️ ต่ออายุ / ปรับโควตา</h3>
+      <p id="quotaModalEmail" class="text-xs text-emerald-400 truncate mb-4"></p>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">โควตาจำนวนงานสูงสุด (max_albums)</label>
+          <input id="quotaModalMaxAlbums" type="number" min="1" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 outline-none text-sm text-white">
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">บวกวันใช้งานเพิ่ม (นับต่อจากวันเดิมถ้ายังไม่หมด)</label>
+          <select id="quotaModalAddDays" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 outline-none text-sm text-white">
+            <option value="0">ไม่เพิ่มวัน (เปลี่ยนเฉพาะโควตา)</option>
+            <option value="3">+3 วัน (ทดลองใช้)</option>
+            <option value="7">+7 วัน</option>
+            <option value="30" selected>+30 วัน (1 เดือน)</option>
+            <option value="60">+60 วัน (2 เดือน)</option>
+            <option value="90">+90 วัน (3 เดือน)</option>
+          </select>
+        </div>
+
+        <button type="button" id="quotaSaveBtn" onclick="saveManualQuota()" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition cursor-pointer mt-2">
+          บันทึกข้อมูล
+        </button>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -92,8 +211,9 @@
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     let requestsCache = [];
+    let usersSummaryCache = [];
+    let editingQuotaEmail = '';
 
-    // ตั้งค่าแพ็กเกจ (จำนวนวันและโควตา)
     function getPackageSpec(pkgName) {
       if (pkgName && pkgName.includes('3')) return { days: 90, quota: 100 };
       if (pkgName && pkgName.includes('2')) return { days: 60, quota: 60 };
@@ -136,6 +256,27 @@
 
       appSec.classList.remove('hidden');
       loadRequests();
+      loadUserSummary();
+    }
+
+    function switchAdminTab(tab) {
+      const reqBtn = document.getElementById('tabRequestsBtn');
+      const usrBtn = document.getElementById('tabUsersBtn');
+      const reqPanel = document.getElementById('requestsTabPanel');
+      const usrPanel = document.getElementById('usersTabPanel');
+
+      if (tab === 'users') {
+        reqPanel.classList.add('hidden');
+        usrPanel.classList.remove('hidden');
+        usrBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition cursor-pointer';
+        reqBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white border border-transparent transition cursor-pointer';
+        if (!usersSummaryCache.length) loadUserSummary();
+      } else {
+        usrPanel.classList.add('hidden');
+        reqPanel.classList.remove('hidden');
+        reqBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30 transition cursor-pointer';
+        usrBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white border border-transparent transition cursor-pointer';
+      }
     }
 
     async function handleGoogleLogin() {
@@ -155,6 +296,7 @@
       document.getElementById('imgModal').classList.remove('hidden');
     }
 
+    // ================= แท็บ 1: รายการแจ้งโอนเงิน =================
     async function loadRequests() {
       const wrap = document.getElementById('requestsList');
       const filter = document.getElementById('statusFilter').value;
@@ -236,7 +378,6 @@
       if (!confirm(`ยืนยันอนุมัติให้ ${r.email}\nแพ็กเกจ: ${r.package_name} (+${days} วัน, โควตา ${quota} งาน)?`)) return;
 
       try {
-        // 1. ดึงข้อมูลเดิมใน user_quotas เพื่อดูวันหมดอายุปัจจุบัน
         const { data: existing, error: fetchErr } = await sb
           .from('user_quotas')
           .select('*')
@@ -245,7 +386,6 @@
 
         if (fetchErr) throw fetchErr;
 
-        // คำนวณวันหมดอายุใหม่: ถ้ายังไม่หมดให้บวกต่อจากของเดิม ถ้าหมดแล้วให้เริ่มนับจากวันนี้
         const now = new Date();
         const baseDate = (existing && existing.expires_at && new Date(existing.expires_at) > now)
           ? new Date(existing.expires_at)
@@ -267,7 +407,6 @@
           if (insQuotaErr) throw insQuotaErr;
         }
 
-        // 2. เปลี่ยนสถานะคำขอเป็น approved
         const { error: updReqErr } = await sb
           .from('payment_requests')
           .update({ status: 'approved' })
@@ -277,6 +416,7 @@
         const thaiExp = newExpireDate.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
         alert(`✅ อนุมัติเรียบร้อย!\nอีเมล: ${r.email}\nโควตา: ${quota} งาน\nหมดอายุ: ${thaiExp} (23:59 น.)`);
         loadRequests();
+        loadUserSummary();
       } catch (err) {
         alert('❌ เกิดข้อผิดพลาด: ' + err.message);
       }
@@ -303,6 +443,157 @@
         loadRequests();
       } catch (err) {
         alert('ลบไม่สำเร็จ: ' + err.message);
+      }
+    }
+
+    // ================= แท็บ 2: สรุปผู้ใช้งานทั้งหมด =================
+    async function loadUserSummary() {
+      const tbody = document.getElementById('userSummaryBody');
+      tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">กำลังโหลดข้อมูล...</td></tr>`;
+
+      const { data, error } = await sb.rpc('get_admin_user_summary');
+      if (error) {
+        tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-rose-400 text-xs">โหลดไม่สำเร็จ: ${error.message}<br><span class="text-slate-400">(ตรวจสอบว่ารัน SQL สร้างฟังก์ชัน get_admin_user_summary() ใน Supabase แล้ว)</span></td></tr>`;
+        return;
+      }
+
+      usersSummaryCache = data || [];
+      document.getElementById('tabUsersCount').textContent = usersSummaryCache.length;
+
+      const total = usersSummaryCache.length;
+      const active = usersSummaryCache.filter(u => Number(u.days_left) > 0).length;
+      const expiring = usersSummaryCache.filter(u => Number(u.days_left) > 0 && Number(u.days_left) <= 2).length;
+      const expired = usersSummaryCache.filter(u => Number(u.days_left) <= 0).length;
+
+      document.getElementById('statTotalUsers').textContent = total;
+      document.getElementById('statActiveUsers').textContent = active;
+      document.getElementById('statExpiringUsers').textContent = expiring;
+      document.getElementById('statExpiredUsers').textContent = expired;
+
+      renderUserSummaryTable();
+    }
+
+    function renderUserSummaryTable() {
+      const tbody = document.getElementById('userSummaryBody');
+      const keyword = (document.getElementById('userSearchInput').value || '').trim().toLowerCase();
+      const filter = document.getElementById('userFilterSelect').value;
+
+      let filtered = usersSummaryCache.filter(u => {
+        if (keyword && !(u.email || '').toLowerCase().includes(keyword)) return false;
+        const dLeft = Number(u.days_left);
+        if (filter === 'expiring') return dLeft > 0 && dLeft <= 2;
+        if (filter === 'expired') return dLeft <= 0;
+        if (filter === 'full') return Number(u.remaining_albums) <= 0;
+        if (filter === 'trial') return (u.status_label || '').includes('ทดลอง');
+        if (filter === 'customer') return !(u.status_label || '').includes('ทดลอง');
+        return true;
+      });
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-500 text-xs">ไม่พบรายชื่อผู้ใช้งานที่ตรงกับเงื่อนไข</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(u => {
+        const dLeft = Number(u.days_left);
+        const isExpired = dLeft <= 0;
+        const isLow = dLeft > 0 && dLeft <= 2;
+        const dayColor = isExpired ? 'text-rose-400 font-bold' : (isLow ? 'text-amber-400 font-semibold' : 'text-emerald-400');
+        const safeEmail = (u.email || '').replace(/'/g, "\\'");
+
+        return `
+          <tr class="border-b border-slate-800/80 hover:bg-slate-800/40 transition">
+            <td class="p-3 text-slate-200 font-medium">${u.email}</td>
+            <td class="p-3 text-center text-white font-semibold">${u.used_albums} / ${u.max_albums}</td>
+            <td class="p-3 text-center ${Number(u.remaining_albums) <= 0 ? 'text-rose-400 font-bold' : 'text-sky-400'}">${u.remaining_albums}</td>
+            <td class="p-3 text-center ${dayColor} whitespace-nowrap">${isExpired ? 'หมดอายุ' : `${dLeft} วัน`}</td>
+            <td class="p-3 text-center text-slate-400 text-[11px] whitespace-nowrap">${u.expires_at_th}</td>
+            <td class="p-3 text-center whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-full text-[10px] ${(u.status_label || '').includes('ทดลอง') ? 'bg-slate-800 text-slate-300' : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/20'}">
+                ${u.status_label}
+              </span>
+            </td>
+            <td class="p-3 text-center whitespace-nowrap">
+              <button onclick="openQuotaModal('${safeEmail}', ${u.max_albums})"
+                class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-[11px] transition cursor-pointer">
+                ✏️ ต่ออายุ/โควตา
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openQuotaModal(email, currentMax) {
+      editingQuotaEmail = email;
+      document.getElementById('quotaModalEmail').textContent = email;
+      document.getElementById('quotaModalMaxAlbums').value = currentMax || 3;
+      document.getElementById('quotaModalAddDays').value = '30';
+      document.getElementById('quotaModal').classList.remove('hidden');
+    }
+
+    function closeQuotaModal() {
+      document.getElementById('quotaModal').classList.add('hidden');
+      editingQuotaEmail = '';
+    }
+
+    async function saveManualQuota() {
+      if (!editingQuotaEmail) return;
+      const newMax = parseInt(document.getElementById('quotaModalMaxAlbums').value, 10);
+      const addDays = parseInt(document.getElementById('quotaModalAddDays').value, 10);
+      const btn = document.getElementById('quotaSaveBtn');
+
+      if (isNaN(newMax) || newMax < 1) return alert('กรุณากรอกโควตาให้ถูกต้อง (อย่างน้อย 1)');
+
+      btn.disabled = true;
+      btn.textContent = 'กำลังบันทึก...';
+
+      try {
+        const { data: existing, error: fetchErr } = await sb
+          .from('user_quotas')
+          .select('*')
+          .eq('email', editingQuotaEmail)
+          .maybeSingle();
+
+        if (fetchErr) throw fetchErr;
+
+        const now = new Date();
+        let newExpireIso = existing && existing.expires_at ? existing.expires_at : null;
+
+        if (addDays > 0) {
+          const baseDate = (existing && existing.expires_at && new Date(existing.expires_at) > now)
+            ? new Date(existing.expires_at)
+            : now;
+          const expDate = new Date(baseDate.getTime() + addDays * 24 * 60 * 60 * 1000);
+          expDate.setHours(23, 59, 59, 999);
+          newExpireIso = expDate.toISOString();
+        } else if (!newExpireIso) {
+          const expDate = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000);
+          expDate.setHours(23, 59, 59, 999);
+          newExpireIso = expDate.toISOString();
+        }
+
+        if (existing) {
+          const { error: updErr } = await sb
+            .from('user_quotas')
+            .update({ max_albums: newMax, expires_at: newExpireIso })
+            .eq('email', editingQuotaEmail);
+          if (updErr) throw updErr;
+        } else {
+          const { error: insErr } = await sb
+            .from('user_quotas')
+            .insert({ email: editingQuotaEmail, max_albums: newMax, expires_at: newExpireIso });
+          if (insErr) throw insErr;
+        }
+
+        alert(`✅ อัปเดตเรียบร้อย!\nอีเมล: ${editingQuotaEmail}\nโควตา: ${newMax} งาน`);
+        closeQuotaModal();
+        loadUserSummary();
+      } catch (err) {
+        alert('❌ บันทึกไม่สำเร็จ: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'บันทึกข้อมูล';
       }
     }
 
