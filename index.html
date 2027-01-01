@@ -2102,11 +2102,14 @@ function openLightbox(index) {
       if (btn && text) {
         btn.classList.remove('animate-pulse');
         btn.className = 'flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 py-2.5 px-4 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer flex items-center justify-center gap-1.5 shadow-lg';
-        text.innerText = '⬇️ ดาวน์โหลดภาพนี้';
+        const selCount = (typeof selectedIndices !== 'undefined') ? selectedIndices.size : 0;
+        text.innerText = selCount > 0
+          ? `📲 บันทึกเข้าอัลบั้ม (${selCount} รูป)`
+          : '⬇️ ดาวน์โหลดภาพนี้';
       }
     }
 
-function updateLightboxContent() {
+    function updateLightboxContent() {
       resetLbZoom();
       const file = imageFiles[currentLightboxIndex];
       const imgEl = document.getElementById('lbImage');
@@ -2131,31 +2134,14 @@ function updateLightboxContent() {
       updateDownloadedBadgesUI();
       document.getElementById('lbCounter').innerText = `${currentLightboxIndex + 1} / ${imageFiles.length}`;
       updateLightboxSelectButtonUI();
+      resetLightboxDownloadButton();
       renderLightboxFilmstrip();
-    }
-
-    function updateLightboxSelectButtonUI() {
-      const isSelected = selectedIndices.has(currentLightboxIndex);
-      const btn = document.getElementById('lbSelectBtn');
-      const icon = document.getElementById('lbSelectIcon');
-      const text = document.getElementById('lbSelectText');
-
-      if (isSelected) {
-        btn.classList.remove('bg-slate-900', 'border-slate-700', 'text-white');
-        btn.classList.add('bg-emerald-500/20', 'border-emerald-500', 'text-emerald-300');
-        icon.innerText = '✓';
-        text.innerText = 'เลือกภาพนี้แล้ว';
-      } else {
-        btn.classList.add('bg-slate-900', 'border-slate-700', 'text-white');
-        btn.classList.remove('bg-emerald-500/20', 'border-emerald-500', 'text-emerald-300');
-        icon.innerText = '○';
-        text.innerText = 'เลือกภาพนี้';
-      }
     }
 
     function toggleCurrentLightboxSelectBtn() {
       toggleSelectByIndex(currentLightboxIndex);
       updateLightboxSelectButtonUI();
+      resetLightboxDownloadButton();
       renderLightboxFilmstrip();
     }
 
@@ -2249,6 +2235,14 @@ function updateLightboxContent() {
 
     async function handleLightboxDownload() {
       if (showInAppModalIfNeeded()) return;
+
+      // ถ้ามีการติ๊กเลือกรูปไว้ ให้บันทึกทุกรูปที่เลือกเข้าอัลบั้มเลย
+      if (selectedIndices.size > 0) {
+        closeLightbox();
+        await downloadIndividualFiles();
+        return;
+      }
+
       const btn = document.getElementById('lbDownloadBtn');
       const text = document.getElementById('lbDownloadText');
       const file = imageFiles[currentLightboxIndex];
