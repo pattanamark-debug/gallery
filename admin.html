@@ -1049,35 +1049,33 @@
       if (!toast) {
         toast = document.createElement('div');
         toast.id = 'copyToast';
-        toast.style.cssText = 'position:fixed; top:20px; left:50%; transform:translateX(-50%); z-index:9999; background:#10b981; color:#020617; font-weight:600; font-size:14px; padding:10px 20px; border-radius:12px; box-shadow:0 10px 25px rgba(0,0,0,0.4); transition:opacity 0.3s; pointer-events:none;';
+        toast.style.cssText = 'position:fixed; z-index:9999; background:#10b981; color:#020617; font-weight:600; font-size:12px; padding:6px 12px; border-radius:8px; box-shadow:0 8px 20px rgba(0,0,0,0.45); transition:opacity 0.25s, transform 0.25s; pointer-events:none; white-space:nowrap;';
         document.body.appendChild(toast);
       }
+
       toast.textContent = message;
+
+      // อ่านตำแหน่งปุ่มที่เพิ่งกด แล้ววางป้ายไว้เหนือปุ่มนั้น
+      const evt = window.event;
+      const target = evt && evt.target ? evt.target.closest('button') : null;
+      if (target) {
+        const rect = target.getBoundingClientRect();
+        toast.style.left = `${rect.left + rect.width / 2}px`;
+        toast.style.top = `${Math.max(12, rect.top - 36)}px`;
+        toast.style.transform = 'translateX(-50%) translateY(0)';
+      } else {
+        // กรณีไม่มีตำแหน่งปุ่ม ให้ขึ้นกลางจอด้านล่าง
+        toast.style.left = '50%';
+        toast.style.top = 'auto';
+        toast.style.bottom = '24px';
+        toast.style.transform = 'translateX(-50%)';
+      }
+
       toast.style.opacity = '1';
       clearTimeout(toast._timer);
       toast._timer = setTimeout(() => {
         toast.style.opacity = '0';
-      }, 2000);
-    }
-
-    function copyLink(url) {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url)
-          .then(() => showToast('✅ คัดลอกลิงก์เรียบร้อยแล้ว'))
-          .catch(() => fallbackCopy(url));
-      } else {
-        fallbackCopy(url);
-      }
-    }
-
-    function fallbackCopy(url) {
-      const ta = document.createElement('textarea');
-      ta.value = url;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      showToast('✅ คัดลอกลิงก์เรียบร้อยแล้ว');
+      }, 1500);
     }
   </script>
 </body>
