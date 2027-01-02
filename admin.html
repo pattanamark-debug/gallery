@@ -144,10 +144,14 @@
 
           <!-- ช่องวางลิงก์ Google Drive -->
           <div>
-            <label class="block text-xs text-slate-300 mb-1">ลิงก์ หรือ ID โฟลเดอร์ Google Drive *</label>
-            <input id="driveInput" required type="text" placeholder="วางลิงก์โฟลเดอร์ Drive หรือ Folder ID (จะดึงชื่อให้อัตโนมัติ)"
+            <label class="block text-xs text-slate-300 mb-1">ลิงก์ Google Drive เท่านั้น!!! *</label>
+            <input id="driveInput" required type="text" placeholder="วางเฉพาะลิงก์ Google Drive เท่านั้นนะครับ"
                    oninput="scheduleAutoFillDriveTitle()"
                    class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-sm">
+            <!-- ข้อความแจ้งเตือนเมื่อลูกค้าวางลิงก์ Google Photos -->
+            <div id="driveInputError" class="hidden mt-1.5 text-xs text-rose-400">
+              ⚠️ ไม่รองรับลิงก์ Google Photos ครับ กรุณาใช้ลิงก์โฟลเดอร์ Google Drive เท่านั้น (https://drive.google.com/drive/folders/...)
+            </div>
           </div>
 
           <div id="formStatus" class="text-xs hidden"></div>
@@ -528,9 +532,37 @@
       return match ? match[1] : trimmed;
     }
 
+    // ตรวจสอบว่าผู้ใช้เผลอวางลิงก์ Google Photos หรือไม่
+    function isGooglePhotosLink(val) {
+      const lower = (val || '').toLowerCase();
+      return lower.includes('photos.app.goo.gl') || lower.includes('photos.google.com');
+    }
+
+    function checkDriveInputValidity() {
+      const driveEl = document.getElementById('driveInput');
+      const errEl = document.getElementById('driveInputError');
+      const submitBtn = document.getElementById('submitBtn');
+      if (!driveEl) return true;
+
+      const raw = driveEl.value.trim();
+      const isBad = isGooglePhotosLink(raw);
+
+      if (errEl) errEl.classList.toggle('hidden', !isBad);
+      driveEl.classList.toggle('border-rose-500', isBad);
+      driveEl.classList.toggle('border-slate-700', !isBad);
+
+      if (submitBtn) {
+        submitBtn.disabled = isBad;
+        submitBtn.classList.toggle('opacity-50', isBad);
+        submitBtn.classList.toggle('cursor-not-allowed', isBad);
+      }
+      return !isBad;
+    }
+
     // หน่วงเวลา 0.5 วินาทีหลังวางลิงก์ Drive แล้วดึงชื่อโฟลเดอร์มาเติมให้อัตโนมัติ
     function scheduleAutoFillDriveTitle() {
       clearTimeout(fetchTitleTimer);
+      if (!checkDriveInputValidity()) return;
       fetchTitleTimer = setTimeout(autoFillDriveTitle, 500);
     }
 
@@ -635,6 +667,7 @@
       document.getElementById('subtitle').value = a.subtitle || '';
       document.getElementById('driveInput').value = a.drive_folder_id || '';
       document.getElementById('coverFiles').value = '';
+      checkDriveInputValidity();
       updateCoverTextPreview();
 
       const img = document.getElementById('coverHeroPreview');
@@ -665,6 +698,7 @@
       editingAlbumId = null;
       currentEditingCoverUrls = [];
       document.getElementById('albumForm').reset();
+      checkDriveInputValidity();
       previewCovers();
       updateCoverTextPreview();
       document.getElementById('formHeading').innerHTML = '<span>➕ สร้างอัลบั้มใหม่</span>';
@@ -698,7 +732,13 @@
       const title = document.getElementById('title').value.trim();
       const slug = editingAlbumId ? null : generateShortSlug();
       const subtitle = document.getElementById('subtitle').value.trim();
-      const driveFolderId = extractFolderId(document.getElementById('driveInput').value);
+      const driveRaw = document.getElementById('driveInput').value.trim();
+      if (isGooglePhotosLink(driveRaw)) {
+        checkDriveInputValidity();
+        alert('⚠️ ไม่รองรับลิงก์ Google Photos ครับ\nกรุณาใช้ลิงก์โฟลเดอร์ Google Drive เท่านั้น (https://drive.google.com/drive/folders/...)');
+        return;
+      }
+      const driveFolderId = extractFolderId(driveRaw);
       const file = document.getElementById('coverFiles').files[0];
 
       btn.disabled = true;
