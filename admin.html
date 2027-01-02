@@ -165,12 +165,6 @@
               class="text-xs px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 transition cursor-pointer">
               💳 ต่ออายุ / เพิ่มโควตา
             </button>
-            <!--
-            <a href="collage.html"
-   class="text-xs px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 transition">
-  🖼️ สร้างภาพ Collage (2048px)
-</a>
-            -->
           </div>
         </form>
       </div>
@@ -338,7 +332,7 @@
 
         <div class="flex items-center justify-center gap-2 text-xs text-slate-200 bg-slate-900 border border-slate-800 rounded-xl py-2 px-3">
           <span>พร้อมเพย์: <strong class="tracking-wider">087-955-4102</strong></span>
-          <button type="button" onclick="navigator.clipboard.writeText('0879554102'); alert('คัดลอกเบอร์พร้อมเพย์ 0879554102 แล้ว');"
+          <button type="button" onclick="navigator.clipboard.writeText('0879554102'); showCenterAlert('คัดลอกแล้ว', 'คัดลอกเบอร์พร้อมเพย์ 0879554102 เรียบร้อยครับ', '✅');"
             class="text-[10px] bg-slate-800 hover:bg-slate-700 text-emerald-400 px-2 py-1 rounded-lg cursor-pointer">
             คัดลอก
           </button>
@@ -370,6 +364,19 @@
     </div>
   </div>
 
+  <!-- กล่องแจ้งเตือนกลางจอ (Custom Alert Modal) -->
+  <div id="customAlertModal" class="hidden fixed inset-0 z-[100] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-xs sm:max-w-sm w-full p-6 shadow-2xl text-center">
+      <div id="customAlertIcon" class="text-4xl mb-2">ℹ️</div>
+      <h3 id="customAlertTitle" class="text-base sm:text-lg font-bold text-white mb-1.5">แจ้งเตือน</h3>
+      <p id="customAlertMessage" class="text-xs sm:text-sm text-slate-300 leading-relaxed whitespace-pre-line mb-5"></p>
+      <button type="button" onclick="closeCustomAlert()"
+        class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition cursor-pointer">
+        ตกลง
+      </button>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // ตั้งค่า SUPABASE และ GOOGLE DRIVE API KEY
@@ -390,6 +397,18 @@
     let allAlbumsCache = [];
     let MAX_ALBUMS = 5;
     let fetchTitleTimer = null;
+
+    // ฟังก์ชันกล่องแจ้งเตือนกลางจอ
+    function showCenterAlert(title, message, icon = 'ℹ️') {
+      document.getElementById('customAlertIcon').textContent = icon;
+      document.getElementById('customAlertTitle').textContent = title;
+      document.getElementById('customAlertMessage').textContent = message;
+      document.getElementById('customAlertModal').classList.remove('hidden');
+    }
+
+    function closeCustomAlert() {
+      document.getElementById('customAlertModal').classList.add('hidden');
+    }
 
     // ตำแหน่งภาพปกสำหรับลากวาง (Drag to reposition)
     let coverPosX = 50;
@@ -457,7 +476,7 @@
 
     function copyLineId() {
       navigator.clipboard.writeText('0879554102');
-      alert('คัดลอก Line ID: 0879554102 แล้วครับ');
+      showCenterAlert('คัดลอกแล้ว', 'คัดลอก Line ID: 0879554102 เรียบร้อยครับ', '✅');
     }
 
     // ตรวจสอบสถานะล็อกอินตอนเปิดหน้า
@@ -491,7 +510,7 @@
 
     function showAuthMsg(text, isError = true) {
       const el = document.getElementById('authMsg');
-      if (!el) return alert(text);
+      if (!el) return showCenterAlert(isError ? 'เกิดข้อผิดพลาด' : 'แจ้งเตือน', text, isError ? '⚠️' : '✅');
       el.textContent = text;
       el.className = `text-xs text-center ${isError ? 'text-rose-400' : 'text-emerald-400'}`;
       el.classList.remove('hidden');
@@ -740,7 +759,11 @@
       const driveRaw = document.getElementById('driveInput').value.trim();
       if (isGooglePhotosLink(driveRaw)) {
         checkDriveInputValidity();
-        alert('⚠️ ไม่รองรับลิงก์ Google Photos ครับ\nกรุณาใช้ลิงก์โฟลเดอร์ Google Drive เท่านั้น (https://drive.google.com/drive/folders/...)');
+        showCenterAlert(
+          'ไม่รองรับลิงก์ Google Photos',
+          'กรุณาใช้ลิงก์โฟลเดอร์ Google Drive เท่านั้นครับ\n(https://drive.google.com/drive/folders/...)',
+          '⚠️'
+        );
         return;
       }
       const driveFolderId = extractFolderId(driveRaw);
@@ -890,16 +913,14 @@
           badge.classList.add('hidden');
         }
       } else {
-        const CUTOFF_DATE = new Date('2027-01-01T22:30:00+07:00'); // คนที่สมัครหลังเวลานี้จะไม่ได้ทดลองฟรี
+        const CUTOFF_DATE = new Date('2027-01-01T22:30:00+07:00');
         const createdAt = currentUser.created_at ? new Date(currentUser.created_at) : new Date();
 
         if (createdAt < CUTOFF_DATE) {
-          // คนเดิมที่สมัครมาก่อนหน้านี้: ให้ทดลองใช้ต่อจนครบ 3 วันตามเดิม
           MAX_ALBUMS = 3;
           const trialExpireDate = new Date(createdAt.getTime() + (3 * 24 * 60 * 60 * 1000));
           startAccountCountdown(trialExpireDate);
         } else {
-          // คนสมัครใหม่: ต้องเปิดแพ็กเกจก่อนใช้งาน
           MAX_ALBUMS = 0;
           accountExpired = true;
           if (badge) {
@@ -937,7 +958,6 @@
 
       const keyword = (searchInput ? searchInput.value : '').trim().toLowerCase();
 
-      // กรองตามคำค้นหา (ชื่องาน หรือ slug)
       const filtered = keyword
         ? allAlbumsCache.filter(a =>
             (a.title && a.title.toLowerCase().includes(keyword)) ||
@@ -958,7 +978,6 @@
         return;
       }
 
-      // คำนวณหน้า
       const totalPages = Math.ceil(filtered.length / ALBUMS_PER_PAGE);
       if (albumCurrentPage < 1) albumCurrentPage = 1;
       if (albumCurrentPage > totalPages) albumCurrentPage = totalPages;
@@ -1019,7 +1038,6 @@
         `;
       }).join('');
 
-      // อัปเดตแถบเปลี่ยนหน้า
       if (pagination) {
         if (totalPages > 1) {
           pagination.classList.remove('hidden');
@@ -1069,13 +1087,19 @@
     // ================= ระบบเลือกแพ็กเกจ + ย่อรูปสลิป + ส่งเข้า Supabase =================
     let selectedPkg = { name: '3 เดือน', amount: 200, quota: 100 };
 
+    function clearSlipInput() {
+      const fileInput = document.getElementById('slipFileInput');
+      if (fileInput) fileInput.value = '';
+      previewSlipImage();
+    }
+
     async function openPaymentModal() {
       document.getElementById('paymentStatus').classList.add('hidden');
       const banner = document.getElementById('pendingPaymentBanner');
       if (banner) banner.classList.add('hidden');
+      clearSlipInput(); // ล้างรูปสลิปเก่าที่อาจค้างอยู่เสมอ
       document.getElementById('paymentModal').classList.remove('hidden');
 
-      // เช็กตั้งแต่ตอนเปิดหน้าต่างว่ามีสลิปค้างรอตรวจสอบอยู่หรือไม่
       if (currentUser && currentUser.email && banner) {
         const { data: pendingRows } = await sb
           .from('payment_requests')
@@ -1090,6 +1114,7 @@
     }
 
     function closePaymentModal() {
+      clearSlipInput(); // ล้างรูปสลิปเมื่อปิดหน้าต่าง
       document.getElementById('paymentModal').classList.add('hidden');
     }
 
@@ -1098,7 +1123,6 @@
       document.getElementById('selectedPkgLabel').textContent = `${name} (${quota} งาน)`;
       document.getElementById('selectedPkgPrice').textContent = amount;
 
-      // อัปเดตรูป QR Code ตามยอดเงินของแพ็กเกจที่เลือก
       const qrImg = document.getElementById('promptpayQrImg');
       if (qrImg) {
         qrImg.src = `https://promptpay.io/0879554102/${amount}.png`;
@@ -1118,6 +1142,7 @@
       const placeholder = document.getElementById('slipPlaceholder');
       if (!file) {
         img.classList.add('hidden');
+        img.src = '';
         placeholder.classList.remove('hidden');
         return;
       }
@@ -1161,7 +1186,9 @@
     }
 
     async function submitPaymentSlip() {
-      if (!currentUser) return alert('กรุณาเข้าสู่ระบบก่อนครับ');
+      if (!currentUser) {
+        return showCenterAlert('กรุณาเข้าสู่ระบบ', 'กรุณาเข้าสู่ระบบก่อนส่งสลิปนะครับ', '⚠️');
+      }
 
       const fileInput = document.getElementById('slipFileInput');
       const file = fileInput.files[0];
@@ -1193,8 +1220,12 @@
         if (pendingRows && pendingRows.length > 0) {
           status.textContent = '';
           status.classList.add('hidden');
-          closePaymentModal();
-          alert('⏳ คุณมีรายการแจ้งโอนที่กำลังรอตรวจสอบอยู่แล้วครับ\nกรุณารอผู้ดูแลระบบตรวจสอบสักครู่ ไม่จำเป็นต้องส่งสลิปซ้ำครับ');
+          closePaymentModal(); // ล้างรูปสลิป + ปิดหน้าต่าง
+          showCenterAlert(
+            'กำลังรอตรวจสอบสลิป',
+            'คุณมีรายการแจ้งโอนที่กำลังรอตรวจสอบอยู่แล้วครับ\nกรุณารอผู้ดูแลระบบตรวจสอบสักครู่ ไม่จำเป็นต้องส่งสลิปซ้ำ',
+            '⏳'
+          );
           return;
         }
 
@@ -1226,12 +1257,13 @@
 
         status.textContent = '';
         status.classList.add('hidden');
-        fileInput.value = '';
-        previewSlipImage();
         closePaymentModal();
 
-        // เด้งแจ้งเตือนชัดเจน รอให้ลูกค้ากดตกลงเอง ไม่ปิดแวปหายไป
-        alert(`✅ ส่งสลิปแจ้งโอนเรียบร้อยแล้ว!\nแพ็กเกจ: ${selectedPkg.name} (${selectedPkg.amount} บาท)\n\nกรุณารอผู้ดูแลระบบตรวจสอบสักครู่ครับ`);
+        showCenterAlert(
+          'ส่งสลิปแจ้งโอนเรียบร้อย!',
+          `แพ็กเกจ: ${selectedPkg.name} (${selectedPkg.amount} บาท)\n\nกรุณารอผู้ดูแลระบบตรวจสอบสักครู่ครับ`,
+          '✅'
+        );
       } catch (err) {
         status.textContent = '❌ ส่งไม่สำเร็จ: ' + err.message;
         status.className = 'text-xs text-center text-rose-400 mb-3';
@@ -1242,7 +1274,8 @@
     }
 
     init();
-function showToast(message, targetBtn) {
+
+    function showToast(message, targetBtn) {
       let toast = document.getElementById('copyToast');
       if (!toast) {
         toast = document.createElement('div');
@@ -1274,7 +1307,6 @@ function showToast(message, targetBtn) {
     }
 
     function copyLink(url) {
-      // จำตำแหน่งปุ่มไว้ตั้งแต่จังหวะแรกที่กด
       const evt = window.event;
       const targetBtn = evt && evt.target ? evt.target.closest('button') : null;
 
@@ -1296,10 +1328,11 @@ function showToast(message, targetBtn) {
       document.body.removeChild(ta);
       showToast('✅ คัดลอกลิงก์เรียบร้อยแล้ว', targetBtn);
     }
+
     async function deleteAlbum(id) {
       if (!confirm('ยืนยันลบอัลบั้มนี้?')) return;
       const { error } = await sb.from('albums').delete().eq('id', id);
-      if (error) return alert('ลบไม่สำเร็จ: ' + error.message);
+      if (error) return showCenterAlert('ลบไม่สำเร็จ', error.message, '❌');
       loadAlbums();
     }
   </script>
