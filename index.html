@@ -57,18 +57,18 @@
       pointer-events: auto;
     }
     #lbImage {
-  transition: transform 0.2s ease-out;
-  transform-origin: center center;
-  touch-action: none;
-  user-select: none;
-}
-#lbImage.dragging {
-  transition: none; /* ตอนกำลังลากนิ้ว จะได้ไม่หน่วง */
-  cursor: grabbing;
-}
-#lbImage.zoomed {
-  cursor: grab;
-}
+      transition: transform 0.2s ease-out;
+      transform-origin: center center;
+      touch-action: none;
+      user-select: none;
+    }
+    #lbImage.dragging {
+      transition: none;
+      cursor: grabbing;
+    }
+    #lbImage.zoomed {
+      cursor: grab;
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-white min-h-screen flex flex-col">
@@ -192,10 +192,7 @@
       <div class="absolute bottom-4 sm:bottom-6 left-4 right-4 text-center flex flex-col items-center z-20 pointer-events-none">
         <h1 id="displayAlbumTitle" class="text-lg sm:text-2xl md:text-3xl font-bold text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)] tracking-wide mb-1.5 max-w-4xl leading-snug"></h1>
         <p id="displayAlbumSubtitle" class="text-[11px] sm:text-sm md:text-base text-slate-300 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] max-w-2xl"></p>
-      </div>
-    </div>
-
-        <div id="heroSlideDots" class="flex items-center justify-center gap-2 pointer-events-auto"></div>
+        <div id="heroSlideDots" class="mt-2 flex items-center justify-center gap-2 pointer-events-auto"></div>
       </div>
     </div>
 
@@ -250,8 +247,8 @@
       </div>
     </div>
 
-    <!-- พื้นที่ตารางรูปภาพ (เพิ่ม pb-28 เผื่อไม่ให้ Floating Bar บังรูปแถวสุดท้าย) -->
-    <div class="max-w-[1400px] w-full mx-auto p-3 sm:p-6 pb-28 lg:pb-10 flex-1">
+    <!-- พื้นที่ตารางรูปภาพ (เผื่อระยะด้านล่างให้พ้น Floating Bar บนทั้งมือถือและ iPad) -->
+    <div class="max-w-[1400px] w-full mx-auto p-3 sm:p-6 pb-36 md:pb-40 lg:pb-10 flex-1">
 
       <!-- ส่วนตั้งค่าเดิม (ถูกซ่อนไว้เมื่อเปิดในโหมดลูกค้า) -->
       <div id="adminPanel" class="hidden bg-slate-900 p-6 rounded-2xl shadow-lg mb-6 border border-slate-800">
@@ -327,13 +324,13 @@
 
       <div id="paginationBarTop" class="hidden flex-wrap justify-center items-center gap-2 mb-5 py-2 select-none"></div>
       <div id="galleryGrid" class="justified-gallery"></div>
-      <div id="paginationBar" class="hidden flex-wrap justify-center items-center gap-2 mt-10 py-6 select-none"></div>
+      <div id="paginationBar" class="hidden relative z-10 flex-wrap justify-center items-center gap-2 mt-8 mb-8 md:mb-12 py-4 select-none"></div>
 
     </div>
   </div>
 
-  <!-- Floating Bottom Bar สำหรับมือถือ (ซ่อนบนคอม และซ่อนชั่วคราวเมื่อมีแถบเลือกรูปโผล่) -->
-  <div id="floatingBottomBar" class="fixed lg:hidden bottom-4 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-md bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-2xl p-2 shadow-2xl flex items-center gap-2">
+  <!-- Floating Bottom Bar สำหรับมือถือและ iPad (ซ่อนบนคอม และซ่อนชั่วคราวเมื่อมีแถบเลือกรูปโผล่) -->
+  <div id="floatingBottomBar" class="fixed lg:hidden bottom-4 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-md mb-[env(safe-area-inset-bottom)] bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-2xl p-2 shadow-2xl flex items-center gap-2">
     <button onclick="toggleSelectionMode()" id="toggleSelectModeBtn"
       class="flex-1 bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer flex items-center justify-center gap-1.5">
       <span id="toggleSelectModeIcon">✓</span>
@@ -348,7 +345,7 @@
   </div>
 
   <!-- แถบคำสั่งลอยด้านล่างเมื่อมีการเลือกรูป -->
-  <div id="bottomSelectionBar" class="hidden fixed bottom-3 left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:max-w-lg lg:left-[calc(50%+120px)] z-40 bg-slate-900/95 backdrop-blur-md border border-emerald-500/40 rounded-2xl p-3.5 shadow-2xl">
+  <div id="bottomSelectionBar" class="hidden fixed bottom-3 left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:max-w-lg lg:left-[calc(50%+120px)] z-40 mb-[env(safe-area-inset-bottom)] bg-slate-900/95 backdrop-blur-md border border-emerald-500/40 rounded-2xl p-3.5 shadow-2xl">
     <div class="flex items-center justify-between mb-2.5 px-1">
       <span class="text-sm font-bold text-white">เลือกแล้ว <span id="bottomSelectedCount" class="text-emerald-400">0</span> รายการ</span>
       <button onclick="clearAllSelection()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white px-3 py-1 rounded-full transition cursor-pointer">
@@ -2080,7 +2077,7 @@
       navs.forEach(n => n.innerHTML = html);
     }
 
-function openLightbox(index) {
+    function openLightbox(index) {
       currentLightboxIndex = index;
       resetLbZoom();
       resetLightboxDownloadButton();
@@ -2137,6 +2134,7 @@ function openLightbox(index) {
       resetLightboxDownloadButton();
       renderLightboxFilmstrip();
     }
+
     function updateLightboxSelectButtonUI() {
       const isSelected = selectedIndices.has(currentLightboxIndex);
       const btn = document.getElementById('lbSelectBtn');
@@ -2213,7 +2211,6 @@ function openLightbox(index) {
       const touchArea = document.getElementById('lbTouchArea');
       let touchStartX = 0, touchStartY = 0;
       touchArea.addEventListener('touchstart', e => {
-        // ถ้ากำลังซูมอยู่ ไม่ต้องเก็บค่าเริ่มต้นการปัดเปลี่ยนรูป
         if (typeof lbScale !== 'undefined' && lbScale > 1) return;
         if (e.touches.length === 1) {
           touchStartX = e.touches[0].clientX;
@@ -2221,7 +2218,6 @@ function openLightbox(index) {
         }
       }, { passive: true });
       touchArea.addEventListener('touchend', e => {
-        // ถ้ากำลังซูมอยู่ ห้ามปัดเปลี่ยนรูป
         if (typeof lbScale !== 'undefined' && lbScale > 1) return;
         if (e.changedTouches.length === 1) {
           const dx = e.changedTouches[0].clientX - touchStartX;
@@ -2256,7 +2252,6 @@ function openLightbox(index) {
     async function handleLightboxDownload() {
       if (showInAppModalIfNeeded()) return;
 
-      // ถ้ามีการติ๊กเลือกรูปไว้ ให้บันทึกทุกรูปที่เลือกเข้าอัลบั้มเลย
       if (selectedIndices.size > 0) {
         closeLightbox();
         await downloadIndividualFiles();
@@ -2485,171 +2480,168 @@ function openLightbox(index) {
       btn.innerText = oldText;
       btn.disabled = false;
     }
+
     let isLbZoomed = false;
-let lbScale = 1;
-let lbPosX = 0, lbPosY = 0;
-let lbStartX = 0, lbStartY = 0;
-let isLbDragging = false;
-const LB_ZOOM_SCALE = 2.5; // ปรับระดับการขยายตรงนี้ได้ (เช่น 2.5 หรือ 3)
+    let lbScale = 1;
+    let lbPosX = 0, lbPosY = 0;
+    let lbStartX = 0, lbStartY = 0;
+    let isLbDragging = false;
+    const LB_ZOOM_SCALE = 2.5;
 
-function applyLbTransform() {
-  const img = document.getElementById('lbImage');
-  if (!img) return;
-  img.style.transform = `translate(${lbPosX}px, ${lbPosY}px) scale(${lbScale})`;
-  img.classList.toggle('zoomed', lbScale > 1);
-}
-
-function toggleLbZoom(e) {
-  if (e) e.stopPropagation();
-  const icon = document.getElementById('lbZoomIcon');
-  isLbZoomed = !isLbZoomed;
-
-  if (isLbZoomed) {
-    lbScale = LB_ZOOM_SCALE;
-    lbPosX = 0;
-    lbPosY = 0;
-    if (icon) icon.textContent = '🔎';
-  } else {
-    lbScale = 1;
-    lbPosX = 0;
-    lbPosY = 0;
-    if (icon) icon.textContent = '🔍';
-  }
-  applyLbTransform();
-}
-
-function resetLbZoom() {
-  isLbZoomed = false;
-  lbScale = 1;
-  lbPosX = 0;
-  lbPosY = 0;
-  isLbDragging = false;
-  const img = document.getElementById('lbImage');
-  const icon = document.getElementById('lbZoomIcon');
-  if (img) {
-    img.style.transform = '';
-    img.classList.remove('zoomed', 'dragging');
-  }
-  if (icon) icon.textContent = '🔍';
-}
-
-// ระบบใช้นิ้ว / เมาส์ ลากเลื่อน + ถ่าง/หุบ 2 นิ้ว (Pinch-to-zoom)
-(function initLbPan() {
-  const getImg = () => document.getElementById('lbImage');
-  let isPinching = false;
-  let initialPinchDist = 0;
-  let initialPinchScale = 1;
-  const MIN_SCALE = 1;
-  const MAX_SCALE = 4; // ปรับระดับซูมสูงสุดตรงนี้ได้ (เช่น 4 หรือ 5)
-
-  function getPinchDistance(touches) {
-    const dx = touches[0].clientX - touches[1].clientX;
-    const dy = touches[0].clientY - touches[1].clientY;
-    return Math.hypot(dx, dy);
-  }
-
-  function clampPosition() {
-    const img = getImg();
-    if (!img) return;
-    if (lbScale <= 1) {
-      lbPosX = 0;
-      lbPosY = 0;
-      return;
+    function applyLbTransform() {
+      const img = document.getElementById('lbImage');
+      if (!img) return;
+      img.style.transform = `translate(${lbPosX}px, ${lbPosY}px) scale(${lbScale})`;
+      img.classList.toggle('zoomed', lbScale > 1);
     }
-    const maxOffsetX = (img.clientWidth * (lbScale - 1)) / 2;
-    const maxOffsetY = (img.clientHeight * (lbScale - 1)) / 2;
-    lbPosX = Math.max(-maxOffsetX, Math.min(maxOffsetX, lbPosX));
-    lbPosY = Math.max(-maxOffsetY, Math.min(maxOffsetY, lbPosY));
-  }
 
-  function syncZoomIcon() {
-    const icon = document.getElementById('lbZoomIcon');
-    isLbZoomed = lbScale > 1.05;
-    if (icon) icon.textContent = isLbZoomed ? '🔎' : '🔍';
-  }
+    function toggleLbZoom(e) {
+      if (e) e.stopPropagation();
+      const icon = document.getElementById('lbZoomIcon');
+      isLbZoomed = !isLbZoomed;
 
-  function startDrag(x, y) {
-    if (lbScale <= 1) return;
-    isLbDragging = true;
-    lbStartX = x - lbPosX;
-    lbStartY = y - lbPosY;
-    const img = getImg();
-    if (img) img.classList.add('dragging');
-  }
-
-  function moveDrag(x, y) {
-    if (!isLbDragging || lbScale <= 1) return;
-    lbPosX = x - lbStartX;
-    lbPosY = y - lbStartY;
-    clampPosition();
-    applyLbTransform();
-  }
-
-  function endDrag() {
-    isLbDragging = false;
-    isPinching = false;
-    const img = getImg();
-    if (img) img.classList.remove('dragging');
-  }
-
-  // รองรับเมาส์บนคอมพิวเตอร์
-  document.addEventListener('mousedown', (e) => {
-    if (e.target.id === 'lbImage' && lbScale > 1) {
-      e.preventDefault();
-      startDrag(e.clientX, e.clientY);
-    }
-  });
-  document.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY));
-  document.addEventListener('mouseup', endDrag);
-
-  // รองรับนิ้วสัมผัสบนมือถือ (1 นิ้วลาก / 2 นิ้วถ่าง-หุบซูม)
-  document.addEventListener('touchstart', (e) => {
-    if (e.target.id !== 'lbImage') return;
-
-    if (e.touches.length === 2) {
-      // เริ่มถ่าง/หุบ 2 นิ้ว
-      isPinching = true;
-      isLbDragging = false;
-      initialPinchDist = getPinchDistance(e.touches);
-      initialPinchScale = lbScale;
-      const img = getImg();
-      if (img) img.classList.add('dragging');
-    } else if (e.touches.length === 1 && lbScale > 1) {
-      startDrag(e.touches[0].clientX, e.touches[0].clientY);
-    }
-  }, { passive: true });
-
-  document.addEventListener('touchmove', (e) => {
-    if (isPinching && e.touches.length === 2) {
-      e.preventDefault();
-      const dist = getPinchDistance(e.touches);
-      if (initialPinchDist > 0) {
-        const nextScale = initialPinchScale * (dist / initialPinchDist);
-        lbScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, nextScale));
-        clampPosition();
-        applyLbTransform();
-        syncZoomIcon();
-      }
-    } else if (isLbDragging && e.touches.length === 1) {
-      e.preventDefault();
-      moveDrag(e.touches[0].clientX, e.touches[0].clientY);
-    }
-  }, { passive: false });
-
-  document.addEventListener('touchend', (e) => {
-    if (e.touches.length < 2) isPinching = false;
-    if (e.touches.length === 0) {
-      if (lbScale <= 1.05) {
+      if (isLbZoomed) {
+        lbScale = LB_ZOOM_SCALE;
+        lbPosX = 0;
+        lbPosY = 0;
+        if (icon) icon.textContent = '🔎';
+      } else {
         lbScale = 1;
         lbPosX = 0;
         lbPosY = 0;
-        applyLbTransform();
-        syncZoomIcon();
+        if (icon) icon.textContent = '🔍';
       }
-      endDrag();
+      applyLbTransform();
     }
-  });
-})();
+
+    function resetLbZoom() {
+      isLbZoomed = false;
+      lbScale = 1;
+      lbPosX = 0;
+      lbPosY = 0;
+      isLbDragging = false;
+      const img = document.getElementById('lbImage');
+      const icon = document.getElementById('lbZoomIcon');
+      if (img) {
+        img.style.transform = '';
+        img.classList.remove('zoomed', 'dragging');
+      }
+      if (icon) icon.textContent = '🔍';
+    }
+
+    (function initLbPan() {
+      const getImg = () => document.getElementById('lbImage');
+      let isPinching = false;
+      let initialPinchDist = 0;
+      let initialPinchScale = 1;
+      const MIN_SCALE = 1;
+      const MAX_SCALE = 4;
+
+      function getPinchDistance(touches) {
+        const dx = touches[0].clientX - touches[1].clientX;
+        const dy = touches[0].clientY - touches[1].clientY;
+        return Math.hypot(dx, dy);
+      }
+
+      function clampPosition() {
+        const img = getImg();
+        if (!img) return;
+        if (lbScale <= 1) {
+          lbPosX = 0;
+          lbPosY = 0;
+          return;
+        }
+        const maxOffsetX = (img.clientWidth * (lbScale - 1)) / 2;
+        const maxOffsetY = (img.clientHeight * (lbScale - 1)) / 2;
+        lbPosX = Math.max(-maxOffsetX, Math.min(maxOffsetX, lbPosX));
+        lbPosY = Math.max(-maxOffsetY, Math.min(maxOffsetY, lbPosY));
+      }
+
+      function syncZoomIcon() {
+        const icon = document.getElementById('lbZoomIcon');
+        isLbZoomed = lbScale > 1.05;
+        if (icon) icon.textContent = isLbZoomed ? '🔎' : '🔍';
+      }
+
+      function startDrag(x, y) {
+        if (lbScale <= 1) return;
+        isLbDragging = true;
+        lbStartX = x - lbPosX;
+        lbStartY = y - lbPosY;
+        const img = getImg();
+        if (img) img.classList.add('dragging');
+      }
+
+      function moveDrag(x, y) {
+        if (!isLbDragging || lbScale <= 1) return;
+        lbPosX = x - lbStartX;
+        lbPosY = y - lbStartY;
+        clampPosition();
+        applyLbTransform();
+      }
+
+      function endDrag() {
+        isLbDragging = false;
+        isPinching = false;
+        const img = getImg();
+        if (img) img.classList.remove('dragging');
+      }
+
+      document.addEventListener('mousedown', (e) => {
+        if (e.target.id === 'lbImage' && lbScale > 1) {
+          e.preventDefault();
+          startDrag(e.clientX, e.clientY);
+        }
+      });
+      document.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY));
+      document.addEventListener('mouseup', endDrag);
+
+      document.addEventListener('touchstart', (e) => {
+        if (e.target.id !== 'lbImage') return;
+
+        if (e.touches.length === 2) {
+          isPinching = true;
+          isLbDragging = false;
+          initialPinchDist = getPinchDistance(e.touches);
+          initialPinchScale = lbScale;
+          const img = getImg();
+          if (img) img.classList.add('dragging');
+        } else if (e.touches.length === 1 && lbScale > 1) {
+          startDrag(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      document.addEventListener('touchmove', (e) => {
+        if (isPinching && e.touches.length === 2) {
+          e.preventDefault();
+          const dist = getPinchDistance(e.touches);
+          if (initialPinchDist > 0) {
+            const nextScale = initialPinchScale * (dist / initialPinchDist);
+            lbScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, nextScale));
+            clampPosition();
+            applyLbTransform();
+            syncZoomIcon();
+          }
+        } else if (isLbDragging && e.touches.length === 1) {
+          e.preventDefault();
+          moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: false });
+
+      document.addEventListener('touchend', (e) => {
+        if (e.touches.length < 2) isPinching = false;
+        if (e.touches.length === 0) {
+          if (lbScale <= 1.05) {
+            lbScale = 1;
+            lbPosX = 0;
+            lbPosY = 0;
+            applyLbTransform();
+            syncZoomIcon();
+          }
+          endDrag();
+        }
+      });
+    })();
   </script>
 </body>
 </html>
