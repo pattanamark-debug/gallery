@@ -286,6 +286,11 @@
       <h3 class="text-lg font-bold text-white mb-1">💳 เลือกแพ็กเกจต่ออายุ</h3>
       <p class="text-xs text-slate-400 mb-4">เลือกแพ็กเกจ โอนเงิน แล้วแนบสลิปเพื่อแจ้งเปิดใช้งานได้เลยครับ</p>
 
+      <!-- แถบแจ้งเตือนเมื่อมีรายการแจ้งโอนที่กำลังรอตรวจสอบ -->
+      <div id="pendingPaymentBanner" class="hidden mb-4 bg-amber-500/15 border border-amber-500/40 text-amber-200 rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed">
+        ⏳ คุณมีรายการแจ้งโอนที่กำลังรอตรวจสอบอยู่แล้วครับ กรุณารอผู้ดูแลระบบตรวจสอบสักครู่ ไม่จำเป็นต้องส่งสลิปซ้ำ
+      </div>
+
       <!-- 1. ปุ่มเลือก 3 แพ็กเกจ -->
       <div class="grid grid-cols-3 gap-2 mb-4">
         <button type="button" onclick="selectPackage('1 เดือน', 79, 30, this)"
@@ -1064,9 +1069,24 @@
     // ================= ระบบเลือกแพ็กเกจ + ย่อรูปสลิป + ส่งเข้า Supabase =================
     let selectedPkg = { name: '3 เดือน', amount: 200, quota: 100 };
 
-    function openPaymentModal() {
+    async function openPaymentModal() {
       document.getElementById('paymentStatus').classList.add('hidden');
+      const banner = document.getElementById('pendingPaymentBanner');
+      if (banner) banner.classList.add('hidden');
       document.getElementById('paymentModal').classList.remove('hidden');
+
+      // เช็กตั้งแต่ตอนเปิดหน้าต่างว่ามีสลิปค้างรอตรวจสอบอยู่หรือไม่
+      if (currentUser && currentUser.email && banner) {
+        const { data: pendingRows } = await sb
+          .from('payment_requests')
+          .select('id')
+          .eq('email', currentUser.email)
+          .eq('status', 'pending')
+          .limit(1);
+        if (pendingRows && pendingRows.length > 0) {
+          banner.classList.remove('hidden');
+        }
+      }
     }
 
     function closePaymentModal() {
@@ -1161,6 +1181,23 @@
       status.classList.remove('hidden');
 
       try {
+        status.textContent = 'กำลังตรวจสอบรายการเดิม...';
+        const { data: pendingRows, error: checkErr } = await sb
+          .from('payment_requests')
+          .select('id')
+          .eq('email', currentUser.email || '')
+          .eq('status', 'pending')
+          .limit(1);
+
+        if (checkErr) throw checkErr;
+        if (pendingRows && pendingRows.length > 0) {
+          status.textContent = '';
+          status.classList.add('hidden');
+          closePaymentModal();
+          alert('⏳ คุณมีรายการแจ้งโอนที่กำลังรอตรวจสอบอยู่แล้วครับ\nกรุณารอผู้ดูแลระบบตรวจสอบสักครู่ ไม่จำเป็นต้องส่งสลิปซ้ำครับ');
+          return;
+        }
+
         status.textContent = 'กำลังย่อขนาดรูปสลิป...';
         const compressedBlob = await compressSlipImage(file, 800, 0.7);
 
