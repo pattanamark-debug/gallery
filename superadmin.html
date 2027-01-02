@@ -357,7 +357,14 @@
                 <div class="text-sm font-semibold text-white truncate">${r.email || 'ไม่ระบุอีเมล'}</div>
                 <div class="text-[11px] text-slate-400 mt-0.5">${dateStr}</div>
               </div>
-              ${statusBadge}
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${statusBadge}
+                <button onclick="deleteRequestRow('${r.id}', '${r.slip_path || ''}')"
+                  title="ลบรายการนี้ถาวร"
+                  class="w-6 h-6 rounded-full bg-slate-800 hover:bg-rose-500/30 text-slate-400 hover:text-rose-300 border border-slate-700 flex items-center justify-center text-[11px] transition cursor-pointer">
+                  ✕
+                </button>
+              </div>
             </div>
 
             <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs">
@@ -457,6 +464,23 @@
 
         await sb.from('payment_requests').update({ slip_url: null, slip_path: null }).eq('id', id);
         alert('ลบรูปสลิปเรียบร้อยแล้วครับ');
+        loadRequests();
+      } catch (err) {
+        alert('ลบไม่สำเร็จ: ' + err.message);
+      }
+    }
+
+    async function deleteRequestRow(id, slipPath) {
+      if (!confirm('ยืนยันลบรายการแจ้งโอนนี้ออกจากระบบถาวร?')) return;
+      try {
+        if (slipPath) {
+          await sb.storage.from(SLIP_BUCKET).remove([slipPath]);
+        }
+        const { error } = await sb
+          .from('payment_requests')
+          .delete()
+          .eq('id', id);
+        if (error) throw error;
         loadRequests();
       } catch (err) {
         alert('ลบไม่สำเร็จ: ' + err.message);
